@@ -1,0 +1,156 @@
+# School Management System — Project Context
+
+## 1. Project Overview
+
+The School Management System is a web-based application being developed as a BCA academic project using the MERN stack.
+
+The main objective is to simplify common administrative and academic operations in schools by replacing manual record management with a centralized digital system.
+
+The project also has a long-term commercial vision: it may eventually be developed into a product for small and medium-sized schools.
+
+## 2. Project Objectives
+
+- Digitize student and teacher records.
+- Organize classes, sections and student enrollments.
+- Allow teachers to record student attendance.
+- Maintain fee records and payment histories.
+- Provide role-specific dashboards.
+- Generate basic administrative reports.
+- Build a modular foundation for future features.
+
+## 3. Target Users
+
+### Admin
+
+Responsible for managing school information, students, teachers, class groups, enrollments, attendance, fees and reports.
+
+### Teacher
+
+Can access assigned class groups, view their students and record attendance.
+
+### Future Users
+
+Parent and Student roles may be introduced in later versions.
+
+## 4. Technology Stack
+
+| Layer             | Technology   |
+| ----------------- | ------------ |
+| Frontend          | React        |
+| Styling           | Tailwind CSS |
+| Backend           | Node.js      |
+| API framework     | Express.js   |
+| Database          | MongoDB      |
+| ODM               | Mongoose     |
+| API communication | REST/JSON    |
+| Version control   | Git/GitHub   |
+
+## 5. MVP Scope
+
+The first version includes:
+
+- Admin and Teacher authentication.
+- Role-based access control.
+- Student management.
+- Teacher management.
+- Class and section management.
+- Student enrollment management.
+- Teacher-to-class assignment.
+- Attendance management.
+- Fee records and payment history.
+- Admin and Teacher dashboards.
+- Basic reports.
+
+## 6. Out of Scope for MVP
+
+- Parent portal.
+- Student portal.
+- Notices and announcements.
+- Online payment gateway.
+- SMS/email notifications.
+- Biometric attendance.
+- Mobile application.
+- Advanced timetable management.
+- Multi-school subscription management.
+
+These are possible future enhancements.
+
+## 7. Architecture
+
+The project follows a modular monolithic architecture.
+
+The frontend, backend and database are logically separated. The backend is organized into feature modules.
+
+Expected backend modules:
+
+- Authentication
+- Users
+- Students
+- Teachers
+- Academics
+- Attendance
+- Fees
+- Reports
+
+The architecture should allow future modules to be added without unnecessary changes to unrelated modules.
+
+## 8. Important Domain Decisions
+
+- One school is supported in the initial version.
+- School-owned records carry a school reference where appropriate.
+- Each class group has one designated class teacher.
+- A teacher can manage multiple class groups.
+- Sections are optional.
+- Student identity is separate from yearly enrollment.
+- Historical enrollments should be preserved.
+- Attendance belongs to a student enrollment, not just a permanent student record.
+- Fee obligations and payment transactions are separate.
+- Important historical records should not be permanently deleted.
+
+See `docs/decisions/DECISION_LOG.md` for the detailed decisions.
+
+## 9. Security Principles
+
+- Passwords must be securely hashed.
+- Authentication and authorization must be enforced on the backend.
+- Teachers must only access their assigned class groups.
+- School context must come from trusted authenticated server context.
+- Backend inputs must be validated.
+- Sensitive information must not be exposed in API responses.
+- Secrets must be stored in environment variables.
+
+## 10. Development Principles
+
+- Develop incrementally, feature by feature.
+- Prefer readable code over unnecessarily complex abstractions.
+- Test each major feature before moving forward.
+- Keep documentation updated.
+- Review Git changes before committing.
+- Use dummy data during development and demonstrations.
+
+## 11. Current Development Status
+
+The requirements and initial system design have been prepared.
+
+The project repository and documentation structure have been created. Application implementation has not yet started.
+
+Refer to `docs/PROGRESS.md` for the latest development status.
+
+## 12. Instructions for AI Assistants
+
+Act as a senior software engineer and technical mentor.
+
+Do not assume that the developer already understands every implementation detail.
+
+For important changes:
+
+1. Explain the problem being solved.
+2. Describe the implementation approach.
+3. Explain the files and responsibilities.
+4. Explain important code and data flow.
+5. Provide testing instructions.
+6. Update relevant documentation.
+
+Never silently change established project decisions.
+
+The developer wants to understand and be able to explain the entire application, not merely generate code.
