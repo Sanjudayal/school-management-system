@@ -22,11 +22,11 @@ The project also has a long-term commercial vision: it may eventually be develop
 
 ### Admin
 
-Responsible for managing school information, students, teachers, class groups, enrollments, attendance, fees and reports.
+Responsible for managing school settings, academic years, students, teachers (including credentials and password resets), class groups, enrollments, attendance, fees and reports.
 
 ### Teacher
 
-Can access assigned class groups, view their students and record attendance.
+Can access assigned class groups, view basic student roster information for those groups and record attendance.
 
 ### Future Users
 
@@ -34,27 +34,29 @@ Parent and Student roles may be introduced in later versions.
 
 ## 4. Technology Stack
 
-| Layer             | Technology   |
-| ----------------- | ------------ |
-| Frontend          | React        |
-| Styling           | Tailwind CSS |
-| Backend           | Node.js      |
-| API framework     | Express.js   |
-| Database          | MongoDB      |
-| ODM               | Mongoose     |
-| API communication | REST/JSON    |
-| Version control   | Git/GitHub   |
+| Layer             | Technology                                                        |
+| ----------------- | ----------------------------------------------------------------- |
+| Frontend          | React (Vite, React Router, Axios)                                 |
+| Styling           | Tailwind CSS                                                      |
+| Backend           | Node.js and Express.js                                            |
+| Database          | MongoDB Atlas                                                     |
+| ODM               | Mongoose                                                          |
+| Auth & Security   | express-session, connect-mongo, bcrypt, Zod, Helmet, rate-limit   |
+| Testing           | Vitest, Supertest, Postman                                        |
+| API communication | REST/JSON                                                         |
+| Version control   | Git/GitHub                                                        |
 
 ## 5. MVP Scope
 
 The first version includes:
 
-- Admin and Teacher authentication.
+- Admin and Teacher authentication (server-side sessions) and password management.
 - Role-based access control.
-- Student management.
-- Teacher management.
+- Minimal Admin-only school settings and academic year management.
+- Student management (with soft deactivation).
+- Teacher management (with separated login/employment status).
 - Class and section management.
-- Student enrollment management.
+- Student enrollment management and atomic transfers.
 - Teacher-to-class assignment.
 - Attendance management.
 - Fee records and payment history.
@@ -63,6 +65,7 @@ The first version includes:
 
 ## 6. Out of Scope for MVP
 
+- Additional Admin management UI (beyond initial seeded Admin).
 - Parent portal.
 - Student portal.
 - Notices and announcements.
@@ -96,26 +99,28 @@ The architecture should allow future modules to be added without unnecessary cha
 
 ## 8. Important Domain Decisions
 
-- One school is supported in the initial version.
-- School-owned records carry a school reference where appropriate.
-- Each class group has one designated class teacher.
+- One school is supported in the initial version, stored in `Schools` with `activeAcademicYearId` and `timezone` (default `Asia/Kolkata`).
+- School-owned records carry a `schoolId` reference where appropriate.
+- A class group may have zero or one designated class teacher.
 - A teacher can manage multiple class groups.
-- Sections are optional.
-- Student identity is separate from yearly enrollment.
-- Historical enrollments should be preserved.
-- Attendance belongs to a student enrollment, not just a permanent student record.
-- Fee obligations and payment transactions are separate.
-- Important historical records should not be permanently deleted.
+- Sections are optional (stored canonically as `null` when absent).
+- Student identity is separate from yearly enrollment; at most one active enrollment per student per school is enforced.
+- Historical enrollments, attendance, and fees are preserved; transfers atomically close the old enrollment and create a new one.
+- Attendance belongs to a student enrollment, uses canonical `YYYY-MM-DD` dates in the school's local calendar, and prevents future or duplicate entries.
+- Fee obligations (`totalAmount`, `outstandingBalance`) and payment transactions are separate and stored in integer `paise`.
+- Important historical records are deactivated/archived rather than permanently deleted.
 
 See `docs/decisions/DECISION_LOG.md` for the detailed decisions.
 
 ## 9. Security Principles
 
-- Passwords must be securely hashed.
-- Authentication and authorization must be enforced on the backend.
-- Teachers must only access their assigned class groups.
-- School context must come from trusted authenticated server context.
-- Backend inputs must be validated.
+- Passwords must be securely hashed (`bcrypt`).
+- Server-side sessions (`express-session` + `connect-mongo`) must use `HttpOnly` cookies, `Secure` in production, `SameSite`, and synchronizer-token CSRF protection.
+- Authentication, active-account checks, and authorization must be enforced on the backend.
+- Sessions must be revoked on logout, password change/reset, and account deactivation.
+- Teachers must only access their assigned class groups and basic student roster fields.
+- School context must come from trusted authenticated server context (`{ schoolId, userId, role }`).
+- Backend inputs must be strictly validated (`Zod`) with field whitelisting.
 - Sensitive information must not be exposed in API responses.
 - Secrets must be stored in environment variables.
 

@@ -2,182 +2,245 @@
 
 ## 1. Database
 
-MongoDB is the selected database.
+MongoDB Atlas is the selected database (supporting replica-set multi-document transactions).
 
-Mongoose will be used as the ODM for defining schemas, validating documents and interacting with MongoDB.
+Mongoose will be used as the ODM for defining schemas, validating documents, managing transactions, and interacting with MongoDB.
 
 ## 2. Main Collections
 
-The initial design contains eight main collections.
+The refined design contains ten main application collections, plus a `sessions` collection managed by `connect-mongo` for `express-session`.
 
-### 2.1 Users
+### 2.1 Schools
 
-Stores login accounts.
-
-Proposed fields:
-
-- \_id
-- schoolId
-- name
-- email
-- passwordHash
-- role: admin | teacher
-- isActive
-- createdAt
-- updatedAt
-
-### 2.2 Teachers
-
-Stores teacher-specific information.
+Stores school profile, active academic year pointer, and local calendar timezone.
 
 Proposed fields:
 
-- \_id
-- schoolId
-- userId
-- employeeId
-- qualification
-- phone
-- joiningDate
-- timestamps
+- `_id`
+- `name`
+- `address`
+- `phone`
+- `email`
+- `timezone` (IANA timezone string, default `'Asia/Kolkata'`)
+- `activeAcademicYearId` (ref: `AcademicYears`, nullable only during initial bootstrap transaction)
+- `timestamps`
 
-### 2.3 Students
+### 2.2 AcademicYears
+
+Stores academic year definitions per school while preserving historical records.
+
+Proposed fields:
+
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `name` (e.g., `'2025-2026'`, normalized)
+- `startDate`
+- `endDate`
+- `isActive` (boolean)
+- `timestamps`
+
+### 2.3 Users
+
+Stores login accounts and credential lifecycle flags.
+
+Proposed fields:
+
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `name`
+- `email`
+- `passwordHash` (`bcrypt`)
+- `role`: `'admin' | 'teacher'`
+- `isActive` (boolean, controls login access)
+- `mustChangePassword` (boolean, default `false`; set `true` on Admin-triggered teacher password reset)
+- `createdAt`
+- `updatedAt`
+
+### 2.4 Teachers
+
+Stores teacher-specific profile and employment status (kept separate from `Users.isActive`).
+
+Proposed fields:
+
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `userId` (ref: `Users`, required, 1-to-1 within school)
+- `employeeId`
+- `qualification`
+- `phone`
+- `joiningDate`
+- `employmentStatus`: `'active' | 'inactive'` (no additional employment statuses in MVP)
+- `timestamps`
+
+### 2.5 Students
 
 Stores permanent student identity and personal records.
 
 Proposed fields:
 
-- \_id
-- schoolId
-- admissionNumber
-- name
-- dateOfBirth
-- gender
-- phone
-- address
-- guardianName
-- guardianPhone
-- isActive
-- timestamps
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `admissionNumber`
+- `name`
+- `dateOfBirth`
+- `gender`
+- `phone`
+- `address`
+- `guardianName`
+- `guardianPhone`
+- `isActive` (boolean, supports soft deactivation/archiving)
+- `timestamps`
 
-A student's current class placement must not be stored as a permanent property of the student record.
+A student's current class placement must not be stored as a permanent property of the student record. Historical student records must never be permanently deleted.
 
-### 2.4 ClassGroups
+### 2.6 ClassGroups
 
 Represents a class and optional section for a particular academic year.
 
 Proposed fields:
 
-- \_id
-- schoolId
-- gradeName
-- section (optional or null)
-- academicYear
-- classTeacherId
-- timestamps
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `academicYearId` (ref: `AcademicYears`, required)
+- `gradeName` (display value)
+- `gradeNameNormalized` (trimmed/canonical lowercase or uppercase key for duplicate prevention)
+- `section` (optional display value, `null` when sectionless)
+- `sectionNormalized` (trimmed canonical key, `null` when sectionless)
+- `classTeacherId` (ref: `Teachers`, optional/nullable — zero or one designated class teacher)
+- `timestamps`
 
-Each class group has one designated class teacher. A teacher may be assigned to multiple class groups.
+Each class group may have zero or one designated class teacher. A teacher may be assigned to multiple class groups. Sectionless classes use `section: null` and `sectionNormalized: null`.
 
-### 2.5 StudentEnrollments
+### 2.7 StudentEnrollments
 
 Connects a permanent student record to a class group for an academic year.
 
 Proposed fields:
 
-- \_id
-- schoolId
-- studentId
-- classGroupId
-- academicYear
-- enrollmentDate
-- status: active | completed | transferred
-- timestamps
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `studentId` (ref: `Students`, required)
+- `classGroupId` (ref: `ClassGroups`, required)
+- `academicYearId` (ref: `AcademicYears`, required)
+- `enrollmentDate`
+- `status`: `'active' | 'completed' | 'transferred'`
+- `timestamps`
 
-A student may have multiple historical enrollments across academic years.
+A student may have multiple historical enrollments across academic years or transfers, but at most one `active` enrollment per school at any time. Transfers must atomically mark the previous enrollment `transferred` and create a new `active` enrollment (never mutate `classGroupId` in place).
 
-### 2.6 Attendances
+### 2.8 Attendances
 
-Stores attendance against a particular student enrollment.
-
-Proposed fields:
-
-- \_id
-- schoolId
-- studentEnrollmentId
-- classGroupId
-- attendanceDate
-- status: present | absent | late | leave
-- markedBy
-- timestamps
-
-A unique constraint must prevent duplicate attendance records for the same enrollment and date.
-
-### 2.7 FeeRecords
-
-Represents a fee obligation.
+Stores daily attendance against a particular student enrollment.
 
 Proposed fields:
 
-- \_id
-- schoolId
-- studentEnrollmentId
-- feeType
-- amountDue
-- dueDate
-- academicYear
-- status
-- timestamps
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `studentEnrollmentId` (ref: `StudentEnrollments`, required)
+- `classGroupId` (ref: `ClassGroups`, required, derived server-side from `StudentEnrollments.classGroupId`)
+- `attendanceDate` (validated canonical `'YYYY-MM-DD'` string in `Schools.timezone`)
+- `status`: `'present' | 'absent' | 'late' | 'leave'`
+- `markedBy` (ref: `Users`, required)
+- `timestamps`
 
-### 2.8 FeePayments
+A compound unique constraint prevents duplicate attendance records for the same enrollment and date, and backend validation rejects future dates relative to the school's local calendar.
 
-Stores individual payment transactions against a fee record.
+### 2.9 FeeRecords
+
+Represents a fee obligation in integer minor currency units (`paise`).
 
 Proposed fields:
 
-- \_id
-- schoolId
-- feeRecordId
-- amountPaid
-- paymentDate
-- paymentMethod
-- receiptNumber
-- recordedBy
-- createdAt
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `studentEnrollmentId` (ref: `StudentEnrollments`, required)
+- `academicYearId` (ref: `AcademicYears`, required)
+- `feeType`
+- `totalAmount` (integer `paise`, > 0)
+- `outstandingBalance` (integer `paise`, >= 0)
+- `dueDate`
+- `status` (exact enum values and adjustment/waiver rules pending `D-40`)
+- `timestamps`
+
+### 2.10 FeePayments
+
+Stores individual payment transactions against a fee record in integer `paise`.
+
+Proposed fields:
+
+- `_id`
+- `schoolId` (ref: `Schools`, required)
+- `feeRecordId` (ref: `FeeRecords`, required)
+- `amountPaid` (integer `paise`, > 0)
+- `paymentDate`
+- `paymentMethod`
+- `receiptNumber`
+- `recordedBy` (ref: `Users`, required)
+- `createdAt` (append-only; payment reversal/void policy pending `D-40`)
 
 Fee obligations and payment transactions must remain separate.
 
-## 3. Relationships
+## 3. Explicit Relationships and Reference Targets
 
-- One User may have one Teacher profile.
-- One Teacher may be assigned to multiple ClassGroups.
-- One Student may have multiple StudentEnrollments.
-- One ClassGroup may contain multiple StudentEnrollments.
-- One StudentEnrollment may have multiple Attendance records.
-- One StudentEnrollment may have multiple FeeRecords.
-- One FeeRecord may have multiple FeePayments.
+- `Schools.activeAcademicYearId` -> `AcademicYears._id`
+- `AcademicYears.schoolId` -> `Schools._id`
+- `Users.schoolId` -> `Schools._id`
+- `Teachers.userId` -> `Users._id` (one-to-one within school)
+- `ClassGroups.academicYearId` -> `AcademicYears._id`
+- `ClassGroups.classTeacherId` -> `Teachers._id` (nullable; zero or one teacher per group)
+- `StudentEnrollments.studentId` -> `Students._id`
+- `StudentEnrollments.classGroupId` -> `ClassGroups._id`
+- `StudentEnrollments.academicYearId` -> `AcademicYears._id`
+- `Attendances.studentEnrollmentId` -> `StudentEnrollments._id`
+- `Attendances.classGroupId` -> `ClassGroups._id`
+- `Attendances.markedBy` -> `Users._id`
+- `FeeRecords.studentEnrollmentId` -> `StudentEnrollments._id`
+- `FeeRecords.academicYearId` -> `AcademicYears._id`
+- `FeePayments.feeRecordId` -> `FeeRecords._id`
+- `FeePayments.recordedBy` -> `Users._id`
 
-## 4. Important Indexes and Constraints
+## 4. Important Indexes, Constraints, and Transactions
 
-Initial proposed constraints:
+### Unique Indexes
 
-- Unique schoolId + email for users.
-- Unique schoolId + admissionNumber for students.
-- Unique schoolId + employeeId for teachers.
-- Unique schoolId + gradeName + section + academicYear for class groups, with an appropriate strategy for missing sections.
-- Unique schoolId + studentEnrollmentId + attendanceDate for attendance.
+- `AcademicYears`: `{ schoolId: 1, name: 1 }` (unique)
+- `Users`: `{ schoolId: 1, email: 1 }` (unique)
+- `Teachers`: `{ schoolId: 1, userId: 1 }` (unique) and `{ schoolId: 1, employeeId: 1 }` (unique)
+- `Students`: `{ schoolId: 1, admissionNumber: 1 }` (unique)
+- `ClassGroups`: `{ schoolId: 1, academicYearId: 1, gradeNameNormalized: 1, sectionNormalized: 1 }` (standard non-sparse unique index so `sectionNormalized: null` prevents duplicate sectionless classes)
+- `StudentEnrollments`: `{ schoolId: 1, studentId: 1 }` with `partialFilterExpression: { status: 'active' }` (enforces at most one active enrollment per student per school while permitting historical `completed` and `transferred` enrollments)
+- `Attendances`: `{ schoolId: 1, studentEnrollmentId: 1, attendanceDate: 1 }` (unique)
+- `FeePayments`: `{ schoolId: 1, receiptNumber: 1 }` (unique)
 
-Enrollment uniqueness rules need to be designed carefully to allow legitimate historical records while preventing conflicting active enrollments.
+### Recommended Query Indexes
+
+- `Students`: `{ schoolId: 1, isActive: 1, name: 1 }`
+- `Teachers`: `{ schoolId: 1, employmentStatus: 1 }`
+- `ClassGroups`: `{ schoolId: 1, academicYearId: 1, classTeacherId: 1 }`
+- `StudentEnrollments`: `{ schoolId: 1, classGroupId: 1, status: 1 }` and `{ schoolId: 1, studentId: 1, academicYearId: 1 }`
+- `Attendances`: `{ schoolId: 1, classGroupId: 1, attendanceDate: 1 }`
+- `FeeRecords`: `{ schoolId: 1, studentEnrollmentId: 1, status: 1 }` and `{ schoolId: 1, academicYearId: 1, status: 1, dueDate: 1 }`
+- `FeePayments`: `{ schoolId: 1, feeRecordId: 1, paymentDate: -1 }`
+
+### Multi-Document MongoDB Transaction Requirements
+
+The following operations must run inside MongoDB sessions/transactions (supported by MongoDB Atlas):
+
+1. **Teacher creation:** Atomically create the `Users` credential record and `Teachers` profile record.
+2. **Teacher deactivation:** Atomically set `Teachers.employmentStatus = 'inactive'`, set `Users.isActive = false`, and clear `ClassGroups.classTeacherId` **only** on class groups matching the school's `activeAcademicYearId` (plus revoke active sessions in the session store).
+3. **Student transfer:** Atomically set the prior `StudentEnrollments` record to `status: 'transferred'` and insert the new `active` `StudentEnrollments` record.
+4. **Fee payment recording:** Atomically verify `amountPaid <= outstandingBalance`, insert `FeePayments`, and decrement `FeeRecords.outstandingBalance` (updating `FeeRecords.status` accordingly).
 
 ## 5. Data Integrity Rules
 
-1. Do not permanently delete important historical student records.
-2. Deactivating a student must not delete previous enrollments.
-3. Readmission should create a new enrollment.
-4. Attendance must reference a valid enrollment.
-5. Fee payments must reference a valid fee record.
-6. Under the initial policy, recorded payments must not exceed the outstanding balance.
-7. School-owned records must be accessed within the correct school context.
-8. Database constraints and backend validation should work together.
+1. Do not permanently delete important historical student, teacher, enrollment, attendance, or financial records; use deactivation/archiving (`isActive` / `employmentStatus`) instead.
+2. Deactivating a student must not delete previous enrollments; deactivating a teacher must preserve historical class-teacher assignments in past academic years.
+3. Readmission creates a new enrollment; transfers atomically close the old enrollment and create a new one.
+4. Attendance must reference a valid enrollment, use canonical `YYYY-MM-DD` strings in `Schools.timezone`, and never allow future dates.
+5. Fee amounts must be stored in integer `paise`, and payments must reference a valid fee record.
+6. Under the initial policy, recorded payments must not exceed `outstandingBalance`, enforced atomically within a MongoDB transaction.
+7. School-owned records must be accessed within the trusted server-side `schoolId` context.
+8. Database constraints, transactions, and backend `Zod` validation must work together.
 
 ## 6. School Data Isolation
 
@@ -198,6 +261,6 @@ The server must derive school identity from trusted authenticated context, not b
 
 ## 8. Implementation Note
 
-These schemas are the initial design proposal.
+These schemas represent the refined baseline design.
 
-Before implementation, review field types, optional fields, validation rules, deletion behaviour, indexes and edge cases. Update this document if an approved design decision changes.
+Exact `FeeRecords.status` transitions, fee adjustment/payment reversal rules (`D-40`), and academic-year enrollment transition rules (`D-38`) remain marked as `Proposed` in `docs/decisions/DECISION_LOG.md` and will be finalized before their respective implementation milestones. Update this document if an approved design decision changes.

@@ -19,9 +19,10 @@ The MVP supports two user roles:
 
 Each role should see only the navigation and screens relevant to its permissions.
 
-## 3. Authentication Screens
+## 3. Authentication & Account Screens
 
 - Login page.
+- Change password flow (including mandatory temporary-password change after Admin-triggered reset).
 
 ## 4. Admin Screens
 
@@ -29,9 +30,16 @@ Each role should see only the navigation and screens relevant to its permissions
 
 - Summary of students.
 - Summary of teachers.
-- Class group overview.
+- Class group overview (active academic year).
 - Attendance summary.
 - Fee summary.
+
+### School & Academic Year Settings
+
+- View and update school settings (name, contact details, timezone).
+- List academic years.
+- Create academic year.
+- Activate academic year.
 
 ### Student Management
 
@@ -39,29 +47,32 @@ Each role should see only the navigation and screens relevant to its permissions
 - Add student.
 - Student details.
 - Edit student.
+- Deactivate / reactivate student.
 - Search and filter students.
 
 ### Teacher Management
 
 - Teacher list.
-- Add teacher.
+- Add teacher (with login credentials).
 - Teacher details.
 - Edit teacher.
-- Change teacher account status.
+- Activate / deactivate teacher account and employment status.
+- Reset teacher password (issues temporary password).
 
 ### Academic Management
 
-- Class group list.
-- Create class group.
+- Class group list (scoped to active academic year by default, with historical filter).
+- Create class group (with optional section).
+- Class group details and enrolled student roster.
 - Edit class group.
-- Assign class teacher.
-- Manage student enrollments.
-- View students in a class group.
+- Assign, change, or remove class teacher.
+- Enroll student and manage student enrollments.
+- Transfer student between class groups.
 
 ### Attendance Management
 
-- Select class group.
-- Select attendance date.
+- Select class group (all school class groups available to Admin).
+- Select attendance date (`YYYY-MM-DD`, non-future).
 - View enrolled students.
 - Mark attendance.
 - View attendance history.
@@ -69,15 +80,15 @@ Each role should see only the navigation and screens relevant to its permissions
 ### Fee Management
 
 - Fee record list.
-- Create fee record.
+- Create fee record (currency formatted from integer `paise`).
 - Record payment.
 - View payment history.
 - View outstanding balances.
 
 ### Reports
 
-- Attendance reports.
-- Fee reports.
+- Attendance reports (aggregated across yearly enrollments).
+- Fee reports (aggregated across yearly enrollments).
 
 ## 5. Teacher Screens
 
@@ -90,11 +101,12 @@ Each role should see only the navigation and screens relevant to its permissions
 ### Assigned Classes
 
 - List assigned class groups.
-- View students in a class group.
+- View students in an assigned class group (basic identification and enrollment fields only: student ID, admission number, name, gender, class, section, enrollment status).
 
 ### Attendance
 
 - Select assigned class group.
+- Select attendance date (`YYYY-MM-DD`, non-future).
 - View students.
 - Mark attendance.
 - View attendance history.
@@ -141,7 +153,7 @@ Tables and navigation should adapt appropriately to smaller screens.
 
 ## 9. Frontend Organization
 
-Organize the React frontend by feature.
+Organize the React (`Vite` + `React Router` + `Tailwind CSS` + `Axios`) frontend by feature.
 
 Suggested structure:
 
@@ -155,11 +167,13 @@ Suggested structure:
       features/
         auth/
         dashboard/
+        settings/
         students/
         teachers/
         academics/
         attendance/
         fees/
+        reports/
       services/
 
 Future features such as parents, students and announcements can be added as separate modules.
@@ -168,6 +182,8 @@ Future features such as parents, students and announcements can be added as sepa
 
 Do not build these screens in the initial version:
 
+- Additional Admin user management UI.
+- Public registration / self-signup screens.
 - Parent portal.
 - Student portal.
 - Announcements.

@@ -64,25 +64,29 @@ The application will initially support one school per deployment. Its data model
 
 The administrator will be responsible for:
 
-- Managing student records.
-- Managing teacher records.
+- Managing minimal school settings (name, contact details, timezone) and academic years.
+- Managing student records (creation, updates, soft deactivation/reactivation).
+- Managing teacher records (creation, updates, soft deactivation/reactivation, and teacher login password resets).
 - Creating classes and sections.
-- Assigning class teachers.
-- Managing student class assignments.
-- Viewing and managing attendance records.
+- Assigning or removing class teachers.
+- Managing student enrollments and transfers.
+- Viewing and managing attendance records across all class groups in the school.
 - Recording fee payments.
 - Viewing dashboard summaries and reports.
-- Managing authorized user accounts.
+
+Note: Initial school, initial academic year, and initial Admin account are bootstrapped via a secure seed script. Additional Admin account management UI and public user registration are excluded from the MVP.
 
 ### Teacher
 
 Teachers will be able to:
 
-- Log in securely.
+- Log in securely and change their password (including mandatory change of temporary passwords after Admin-triggered resets).
 - View their assigned class groups.
-- View students belonging to assigned groups.
-- Record daily student attendance.
-- View relevant attendance records.
+- View basic identification and enrollment information (`studentId`, `admissionNumber`, `name`, `gender`, `class`, `section`, `enrollmentStatus`) for students in assigned groups.
+- Record daily student attendance for assigned groups.
+- View relevant attendance records for assigned groups.
+
+Guardian contacts, address, date of birth, and fee information remain Admin-only.
 
 ### Students and Parents
 
@@ -94,20 +98,22 @@ Their future inclusion will be considered in subsequent versions.
 
 ## 3.1 Features Included in the Initial MVP
 
-1. Authentication and authorization.
+1. Authentication, server-side sessions, and authorization (including password change/reset).
 2. Administrator dashboard.
 3. Teacher dashboard.
-4. Student management.
-5. Teacher management.
-6. Class and section management.
-7. Teacher-to-class assignment.
-8. Student class assignment and transfer.
-9. Attendance management.
-10. Fee-record management.
-11. Basic reports and summaries.
+4. Minimal school settings and academic year management (Admin-only).
+5. Student management (with soft deactivation).
+6. Teacher management (with separated login/employment status and Admin password reset).
+7. Class and section management.
+8. Teacher-to-class assignment.
+9. Student enrollment and atomic class transfer.
+10. Attendance management.
+11. Fee-record management.
+12. Basic reports and summaries.
 
 ## 3.2 Features Excluded from the Initial MVP
 
+- Public self-registration and additional Admin management UI.
 - Parent login and parent portal.
 - Student login and student dashboard.
 - Notices and announcements.
@@ -128,63 +134,71 @@ Functional requirements describe the operations the system must perform.
 
 ## 4.1 Authentication and Authorization
 
-**FR-01:** The system shall allow registered users to log in using valid credentials.
+**FR-01:** The system shall allow registered active users to log in using valid credentials via server-side sessions (bootstrapped initially via a secure seed script; no public registration).
 
 **FR-02:** The system shall support role-based access for Administrator and Teacher users.
 
-**FR-03:** The system shall allow authenticated users to log out securely.
+**FR-03:** The system shall allow authenticated users to log out securely, revoking their server-side session.
 
-**FR-04:** The system shall restrict access to protected operations according to user permissions.
+**FR-04:** The system shall restrict access to protected operations according to user permissions, active account status, and CSRF protection.
 
-## 4.2 Student Management
+**FR-04a:** Authenticated users shall be able to change their own password after verifying their current password, which shall revoke existing sessions; teachers with Admin-reset temporary passwords shall be required to change their password.
+
+## 4.2 School Settings and Academic Year Management
+
+**FR-04b:** The administrator shall be able to view and update basic school settings (including school timezone, defaulting to `Asia/Kolkata`).
+
+**FR-04c:** The administrator shall be able to list, create, and activate academic years while preserving historical academic-year records.
+
+## 4.3 Student Management
 
 **FR-05:** The administrator shall be able to add new student records.
 
-**FR-06:** The administrator shall be able to view, update and remove student records.
+**FR-06:** The administrator shall be able to view, update, and deactivate/reactivate (archive without permanent deletion) student records.
 
 **FR-07:** The administrator shall be able to search and filter student records.
 
-**FR-08:** The administrator shall be able to assign students to class groups and transfer students between groups.
+**FR-08:** The administrator shall be able to enroll students in class groups (at most one active enrollment per student per school) and atomically transfer students between class groups while preserving historical attendance and fee records.
 
-## 4.3 Teacher Management
+## 4.4 Teacher Management
 
-**FR-09:** The administrator shall be able to add, view, update and remove teacher records.
+**FR-09:** The administrator shall be able to add, view, update, and deactivate/reactivate teacher records without permanently deleting historical records; deactivating a teacher shall set employment status to `inactive`, disable their user login, revoke active sessions, and clear class-teacher assignments only in the active academic year.
 
-**FR-10:** The administrator shall be able to manage teacher login accounts.
+**FR-10:** The administrator shall be able to provision teacher login credentials and trigger teacher password resets (setting a temporary password, requiring password change on next use, and revoking existing sessions).
 
-## 4.4 Class and Section Management
+## 4.5 Class and Section Management
 
-**FR-11:** The administrator shall be able to create and manage class groups.
+**FR-11:** The administrator shall be able to create and manage class groups within an academic year, preventing duplicate class groups for normalized grade and optional section values.
 
-**FR-12:** The system shall allow a class group to have an optional section name.
+**FR-12:** The system shall allow a class group to have an optional section name (`null` when absent).
 
 **FR-13:** The system shall support classes without sections.
 
-**FR-14:** The administrator shall be able to assign one designated class teacher to each class group.
+**FR-14:** The administrator shall be able to assign zero or one designated class teacher to each class group.
 
 **FR-15:** A teacher shall be allowed to manage multiple assigned class groups.
 
 **FR-16:** The administrator shall be able to change or remove class-teacher assignments.
 
-## 4.5 Attendance Management
+## 4.6 Attendance Management
 
-**FR-17:** Teachers shall be able to view students belonging to their assigned class groups.
+**FR-17:** Teachers shall be able to view basic identification and enrollment information (`studentId`, `admissionNumber`, `name`, `gender`, `class`, `section`, `enrollmentStatus`) for students belonging to their assigned class groups; guardian contacts, address, date of birth, and fee data remain Admin-only.
 
-**FR-18:** Teachers shall be able to record daily attendance for students in their assigned groups.
+**FR-18:** Teachers shall be able to record daily attendance (canonical `YYYY-MM-DD` date in the school's local calendar, rejecting future dates) for students in their assigned groups, while administrators can view and manage attendance across all class groups within the school.
 
-**FR-19:** The system shall allow authorized users to view attendance records by student, class group and date.
+**FR-19:** The system shall allow authorized users to view attendance records by student, class group and date, preventing duplicate daily records for the same enrollment and date.
 
 **FR-20:** The system shall prevent unauthorized teachers from accessing or modifying attendance records for unassigned groups.
 
-## 4.6 Fee Management
+## 4.7 Fee Management
 
-**FR-21:** The administrator shall be able to record fee payments against student records.
+**FR-21:** The administrator shall be able to record fee obligations and fee payments (stored in integer minor currency units / `paise`) against student enrollments, maintaining separate total amounts and outstanding balances via database transactions and unique receipt numbers.
 
 **FR-22:** The system shall maintain student fee-payment history.
 
 **FR-23:** The system shall display recorded payments and outstanding fee balances based on the configured fee information.
 
-## 4.7 Dashboard and Reports
+## 4.8 Dashboard and Reports
 
 **FR-24:** The system shall display relevant information on the administrator dashboard.
 
@@ -196,13 +210,13 @@ Functional requirements describe the operations the system must perform.
 
 ## 5.1 Security
 
-**NFR-01:** Passwords shall be stored using secure password hashing.
+**NFR-01:** Passwords shall be stored using `bcrypt` password hashing.
 
-**NFR-02:** Protected backend operations shall enforce authentication and authorization.
+**NFR-02:** Protected backend operations shall enforce server-side session authentication (`express-session` + `connect-mongo`), active-account verification, CSRF synchronizer-token protection, and role-based authorization.
 
-**NFR-03:** Teachers shall only access records permitted by their assignments.
+**NFR-03:** Teachers shall only access records and minimum student fields permitted by their assignments.
 
-**NFR-04:** School-owned data shall be isolated by school context.
+**NFR-04:** School-owned data shall be isolated by trusted server-side school context, with strict input validation (`Zod`), field whitelisting, rate limiting, `Helmet` security headers, and strict CORS.
 
 ## 5.2 Usability
 
@@ -251,11 +265,11 @@ The following assumptions are used to establish the initial requirements baselin
 1. The initial system will be used by one school.
 2. The school will have at least one administrator.
 3. Teachers will need access to student information for their assigned classes.
-4. Each class group will have one designated class teacher.
+4. Each class group may have zero or one designated class teacher.
 5. A teacher may be responsible for multiple class groups.
 6. Some schools may divide classes into sections, while others may not.
-7. Attendance will generally be recorded daily.
-8. Fee payments will initially be entered manually.
+7. Attendance will generally be recorded daily using the school's local calendar (`Asia/Kolkata` default).
+8. Fee payments will initially be entered manually in integer `paise`.
 9. Schools will have access to an internet-connected device.
 10. The system will initially use dummy data for academic development and demonstration.
 
@@ -285,20 +299,21 @@ These assumptions require validation with actual school stakeholders when access
 
 | Layer | Technology |
 |---|---|
-| Frontend | React.js |
+| Frontend | React.js (Vite, React Router) |
 | Styling | Tailwind CSS |
 | Backend | Node.js |
 | Backend framework | Express.js |
-| Database | MongoDB |
+| Database | MongoDB Atlas |
 | ODM | Mongoose |
 | API communication | REST APIs |
 | HTTP client | Axios |
-| Authentication | Secure token/session-based approach |
+| Validation & Security | Zod, bcrypt, Helmet, express-rate-limit |
+| Authentication | express-session + connect-mongo (HttpOnly cookies + CSRF synchronizer token) |
+| Testing | Vitest, Supertest, Postman |
 | Version control | Git and GitHub |
-| API testing | Postman |
 | Development environment | Visual Studio Code |
 
-Final technology and authentication choices will be confirmed during system design.
+All major supporting technology choices above are approved for design; fine-grained implementation details (such as exact CSRF endpoints and test/backup procedures) are tracked as pending decisions in `docs/decisions/DECISION_LOG.md`.
 
 # 10. Architectural Design Decisions
 
@@ -306,7 +321,7 @@ Final technology and authentication choices will be confirmed during system desi
 
 Use class/section-based assignment.
 
-Each class group shall have one designated class teacher. A teacher may be assigned to multiple groups.
+Each class group may have zero or one designated class teacher (refined from initial single-teacher phrasing by D-28). A teacher may be assigned to multiple groups.
 
 Subject-wise assignments are excluded from the MVP.
 
@@ -322,13 +337,13 @@ Microservices are not required for the MVP.
 
 Use a ClassGroup entity with:
 
-- Grade/class name.
-- Optional section name.
-- Academic year.
-- Designated class teacher.
-- School reference.
+- Grade/class name (canonically normalized).
+- Optional section name (`null` when absent).
+- Academic year reference (`academicYearId` -> `AcademicYears`, per D-24).
+- Optional designated class teacher (`classTeacherId` -> `Teachers`, per D-28).
+- School reference (`schoolId` -> `Schools`).
 
-A sectionless class shall be represented using a null or absent section value.
+A sectionless class shall be represented using a `null` section value and protected against duplicate creation.
 
 ## D-04: Extensible User and Permission Model
 
@@ -366,19 +381,20 @@ These features will be introduced according to validated requirements and availa
 
 The initial system will be considered functionally acceptable when:
 
-1. An administrator can log in successfully.
-2. An administrator can create, view, update and remove student records.
-3. An administrator can create and manage teacher records.
-4. An administrator can create a class group without a section.
-5. An administrator can create a class group with a section.
-6. An administrator can assign a class teacher to a group.
-7. A teacher can log in and view assigned class groups.
-8. A teacher cannot access an unassigned class through direct API requests.
-9. A teacher can record and retrieve attendance for an assigned group.
-10. An administrator can record fee payments and view payment history.
-11. The dashboards display relevant information.
-12. The application works on desktop and mobile screen sizes.
-13. Core workflows have been tested and documented.
+1. An administrator can log in successfully (and authenticated users can change passwords / log out with session revocation).
+2. An administrator can view/update school settings (including timezone) and manage academic years.
+3. An administrator can create, view, update, and deactivate/reactivate student records without deleting history.
+4. An administrator can create, update, deactivate teachers (disabling login, revoking sessions, clearing active-year assignments), and trigger teacher password resets.
+5. An administrator can create a class group without a section or with a section, and duplicate normalized class groups are prevented.
+6. An administrator can assign or remove a class teacher on a group.
+7. An administrator can enroll students (at most one active enrollment per student per school) and atomically transfer students between class groups.
+8. A teacher can log in, view assigned class groups, and view only allowed basic student roster fields.
+9. A teacher cannot access an unassigned class or Admin-only student PII through direct API requests.
+10. A teacher can record and retrieve attendance (`YYYY-MM-DD`, no future dates, no duplicates) for an assigned group, and an administrator can manage attendance across all class groups in the school.
+11. An administrator can record fee obligations and payments (in `paise` with transactional balance updates and unique receipt numbers) and view payment history.
+12. The dashboards and reports display relevant information (aggregating yearly reports across relevant enrollments).
+13. The application works on desktop and mobile screen sizes.
+14. Core workflows have been tested and documented.
 
 # 13. Requirements Validation Status
 

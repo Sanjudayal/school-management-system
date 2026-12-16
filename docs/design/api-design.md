@@ -7,7 +7,7 @@ The backend exposes REST APIs using Express.js.
 - Base path: `/api`
 - Data format: JSON
 - Communication: HTTP/HTTPS
-- Authentication: Authenticated requests for protected resources.
+- Authentication: Server-side session cookies (`express-session` + `connect-mongo`) with `HttpOnly`, `Secure` (production), `SameSite`, active-account verification, and synchronizer-token CSRF protection.
 
 ## 2. API Conventions
 
@@ -25,43 +25,65 @@ List endpoints should support pagination and relevant filters.
 
 ## 3. Authentication APIs
 
-| Method | Endpoint         | Purpose           |
-| ------ | ---------------- | ----------------- |
-| POST   | /api/auth/login  | Authenticate user |
-| POST   | /api/auth/logout | Log out           |
-| GET    | /api/auth/me     | Get current user  |
+| Method | Endpoint           | Purpose                                                              |
+| ------ | ------------------ | -------------------------------------------------------------------- |
+| POST   | /api/auth/login    | Authenticate user and establish session (no public registration)     |
+| POST   | /api/auth/logout   | Destroy server-side session and clear cookie                         |
+| GET    | /api/auth/me       | Get current authenticated user (includes `mustChangePassword` flag)  |
+| PATCH  | /api/auth/password | Change own password (verifies current password; revokes sessions)    |
 
-## 4. Student APIs
+CSRF synchronizer token issuance and header details are tracked as a pending decision (`D-37`) to be finalized during the authentication milestone.
 
-| Method | Endpoint                 | Purpose               |
-| ------ | ------------------------ | --------------------- |
-| GET    | /api/students            | List students         |
-| POST   | /api/students            | Create student        |
-| GET    | /api/students/:id        | Get student           |
-| PUT    | /api/students/:id        | Update student        |
-| PATCH  | /api/students/:id/status | Change student status |
+## 3.1 School Settings and Academic Year APIs (Admin-Only)
 
-## 5. Teacher APIs
+| Method | Endpoint                         | Purpose                                                    |
+| ------ | -------------------------------- | ---------------------------------------------------------- |
+| GET    | /api/school                      | Get school profile, timezone, and active academic year     |
+| PATCH  | /api/school                      | Update minimal school settings (name, contact, timezone)   |
+| GET    | /api/academic-years              | List academic years for the school                         |
+| POST   | /api/academic-years              | Create a new academic year                                 |
+| PATCH  | /api/academic-years/:id/activate | Activate an academic year (sets `activeAcademicYearId`)    |
 
-| Method | Endpoint                 | Purpose               |
-| ------ | ------------------------ | --------------------- |
-| GET    | /api/teachers            | List teachers         |
-| POST   | /api/teachers            | Create teacher        |
-| GET    | /api/teachers/:id        | Get teacher           |
-| PUT    | /api/teachers/:id        | Update teacher        |
-| PATCH  | /api/teachers/:id/status | Change teacher status |
+By default, list and dashboard queries scope to the school's `activeAcademicYearId` unless an explicit `academicYearId` filter is provided for historical records. Exact academic-year rollover/enrollment transition rules on activation remain pending (`D-38`).
+
+## 4. Student APIs (Admin-Only)
+
+| Method | Endpoint                 | Purpose                                 |
+| ------ | ------------------------ | --------------------------------------- |
+| GET    | /api/students            | List students                           |
+| POST   | /api/students            | Create student                          |
+| GET    | /api/students/:id        | Get student                             |
+| PUT    | /api/students/:id        | Update student                          |
+| PATCH  | /api/students/:id/status | Activate/deactivate (archive) student   |
+
+Student management endpoints expose full student PII (guardian contacts, address, date of birth) and are restricted to Admin. Teachers view only minimal student roster fields through their assigned class-group/enrollment endpoints (`D-33`).
+
+## 5. Teacher APIs (Admin-Only)
+
+| Method | Endpoint                   | Purpose                                                                                |
+| ------ | -------------------------- | -------------------------------------------------------------------------------------- |
+| GET    | /api/teachers              | List teachers                                                                          |
+| POST   | /api/teachers              | Create teacher profile and login account                                               |
+| GET    | /api/teachers/:id          | Get teacher                                                                            |
+| PUT    | /api/teachers/:id          | Update teacher                                                                         |
+| PATCH  | /api/teachers/:id/status   | Activate/deactivate teacher (`employmentStatus`, `Users.isActive`, revoke sessions, clear active-year `classTeacherId`) |
+| PATCH  | /api/teachers/:id/password | Reset teacher password (sets temporary password, `mustChangePassword = true`, revokes sessions) |
 
 ## 6. Class Group and Enrollment APIs
 
-| Method | Endpoint                            | Purpose                     |
-| ------ | ----------------------------------- | --------------------------- |
-| GET    | /api/class-groups                   | List class groups           |
-| POST   | /api/class-groups                   | Create class group          |
-| PUT    | /api/class-groups/:id               | Update class group          |
-| PATCH  | /api/class-groups/:id/class-teacher | Assign/change class teacher |
-| POST   | /api/enrollments                    | Enroll student              |
-| GET    | /api/enrollments                    | List enrollments            |
-| PATCH  | /api/enrollments/:id/status         | Update enrollment status    |
+| Method | Endpoint                            | Purpose                                                        |
+| ------ | ----------------------------------- | -------------------------------------------------------------- |
+| GET    | /api/class-groups                   | List class groups (Admin: all; Teacher: assigned only)         |
+| GET    | /api/class-groups/:id               | Get class group details and enrolled student roster            |
+| POST   | /api/class-groups                   | Create class group (Admin-only; prevents normalized duplicates)|
+| PUT    | /api/class-groups/:id               | Update class group (Admin-only)                                |
+| PATCH  | /api/class-groups/:id/class-teacher | Assign, change, or remove class teacher (Admin-only, nullable) |
+| POST   | /api/enrollments                    | Enroll student (Admin-only; max one `active` per student)      |
+| GET    | /api/enrollments                    | List enrollments (Admin: all; Teacher: assigned groups only)   |
+| POST   | /api/enrollments/transfer           | Atomically transfer student to a new class group (Admin-only)  |
+| PATCH  | /api/enrollments/:id/status         | Update enrollment status (Admin-only)                          |
+
+For `GET /api/class-groups/:id` and `GET /api/enrollments`, Teacher responses must project only minimal student fields (`studentId`, `admissionNumber`, `name`, `gender`, `class`, `section`, `enrollmentStatus`).
 
 ## 7. Attendance APIs
 
@@ -71,30 +93,31 @@ List endpoints should support pagination and relevant filters.
 | POST   | /api/attendance     | Record attendance            |
 | PUT    | /api/attendance/:id | Correct an attendance record |
 
-Attendance submission should support recording attendance for an entire class group.
+- **Role scoping:** Admin can view and manage attendance across all class groups within the school; Teachers can view and manage attendance only for their assigned class groups (`D-33`).
+- **Date validation:** `attendanceDate` must be a valid `YYYY-MM-DD` string and must not be in the future relative to `Schools.timezone` (`D-31`).
+- **Duplicate prevention:** Duplicate daily attendance for the same enrollment and date is prevented.
+- **Pending rules:** Exact bulk class-attendance submission semantics and correction/edit-window rules are deferred to `D-41`.
 
-The backend must verify the teacher's assignment before allowing attendance operations.
+## 8. Fee APIs (Admin-Only)
 
-Duplicate attendance for the same enrollment and date must be prevented.
+| Method | Endpoint                      | Purpose                                                     |
+| ------ | ----------------------------- | ----------------------------------------------------------- |
+| GET    | /api/fee-records              | List fee records                                            |
+| POST   | /api/fee-records              | Create fee record (amounts in integer `paise`)              |
+| GET    | /api/fee-records/:id          | Get fee record                                              |
+| POST   | /api/fee-records/:id/payments | Record payment transaction (updates `outstandingBalance`)   |
+| GET    | /api/fee-records/:id/payments | Get payment history                                         |
 
-## 8. Fee APIs
-
-| Method | Endpoint                      | Purpose             |
-| ------ | ----------------------------- | ------------------- |
-| GET    | /api/fee-records              | List fee records    |
-| POST   | /api/fee-records              | Create fee record   |
-| GET    | /api/fee-records/:id          | Get fee record      |
-| POST   | /api/fee-records/:id/payments | Record payment      |
-| GET    | /api/fee-records/:id/payments | Get payment history |
+Payment recording runs inside a MongoDB transaction to update `FeeRecords.outstandingBalance` atomically and enforce unique `{ schoolId, receiptNumber }`. Fee adjustment/waiver and payment reversal/voiding policies remain pending (`D-40`).
 
 ## 9. Dashboard and Report APIs
 
-| Method | Endpoint                | Purpose                |
-| ------ | ----------------------- | ---------------------- |
-| GET    | /api/dashboard/admin    | Admin dashboard data   |
-| GET    | /api/dashboard/teacher  | Teacher dashboard data |
-| GET    | /api/reports/attendance | Attendance report      |
-| GET    | /api/reports/fees       | Fee report             |
+| Method | Endpoint                | Purpose                                                    |
+| ------ | ----------------------- | ---------------------------------------------------------- |
+| GET    | /api/dashboard/admin    | Admin dashboard data                                       |
+| GET    | /api/dashboard/teacher  | Teacher dashboard data                                     |
+| GET    | /api/reports/attendance | Attendance report (yearly reports aggregate across enrollments) |
+| GET    | /api/reports/fees       | Fee report (Admin-only; yearly reports aggregate across enrollments) |
 
 ## 10. Response Structure
 
@@ -130,23 +153,26 @@ Do not expose stack traces or sensitive internal information in production respo
 
 ## 12. Security and Validation
 
-- Authenticate protected requests.
-- Enforce role permissions on the backend.
-- Verify teacher-to-class assignments.
-- Validate request bodies, query parameters and route parameters.
-- Enforce school context in database queries.
-- Do not trust schoolId or role values supplied by the client.
-- Avoid exposing password hashes or sensitive data.
+- Authenticate protected requests via server-side sessions (`express-session` + `connect-mongo`) with `HttpOnly`, `Secure` (production), and `SameSite` cookies.
+- Verify `Users.isActive` and enforce `mustChangePassword` restrictions on protected routes.
+- Enforce synchronizer-token CSRF protection on state-changing requests (`D-23`, `D-37`).
+- Enforce role permissions and teacher-to-class assignments on the backend (`D-33`).
+- Validate request bodies, query parameters, and route parameters strictly with `Zod` and explicit field whitelisting (preventing mass assignment and NoSQL operator injection).
+- Enforce trusted server-side school context (`{ schoolId, userId, role }`) in all database queries and shared service calls (`D-34`).
+- Apply `Helmet` security headers, `express-rate-limit` (especially on authentication endpoints), and strict CORS configuration (`credentials: true` for allowed frontend origin).
+- Use centralized error-handling middleware to map validation, cast, and duplicate-key errors consistently without leaking stack traces.
+- Never trust `schoolId` or `role` values supplied by the client, and never expose `passwordHash` or Admin-only student PII to unauthorized roles.
 
 ## 13. Pagination
 
-List endpoints should support pagination using a consistent convention, such as:
-
-- page
-- limit
-
-Responses should provide the requested records and useful pagination metadata.
+List endpoints should support pagination using a consistent convention (`page` and `limit`). Exact pagination metadata fields and default/max limits will be finalized under `D-39`.
 
 ## 14. Implementation Note
 
-This is the initial API contract. Request fields, response schemas, query filters and validation rules should be specified and reviewed as each feature is implemented.
+This is the refined baseline API contract. The following details remain pending (`Proposed` in `DECISION_LOG.md`) and will be finalized before their respective implementation milestones:
+
+- Exact CSRF synchronizer-token endpoint/header contract (`D-37`).
+- Academic-year activation rollover/enrollment handling rules (`D-38`).
+- Detailed request/response payloads, query filters, and pagination metadata (`D-39`).
+- Fee adjustment/waiver and payment reversal policies (`D-40`).
+- Attendance bulk-submission semantics and correction rules (`D-41`).

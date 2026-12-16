@@ -10,7 +10,7 @@ Phase 2 — System Design
 
 ## Overall Status
 
-Requirements and initial system design are prepared. Application implementation has not yet started.
+Requirements and refined system design baseline are prepared (decisions `D-01`–`D-36` accepted; milestone-specific details `D-37`–`D-42` marked pending). Application implementation has not yet started.
 
 ## Completed Work
 
@@ -34,17 +34,17 @@ Requirements and initial system design are prepared. Application implementation 
 - [x] Initial database entities and relationships designed.
 - [x] REST API endpoint plan drafted.
 - [x] UI screen inventory prepared.
-- [x] Architecture and database decisions recorded.
-- [ ] Final review of all design documents.
+- [x] Architecture and database decisions recorded (`D-01`–`D-22`).
+- [x] Documentation audit and design refinements applied (`D-23`–`D-36` accepted; `D-37`–`D-42` recorded as pending).
+- [x] Initial cross-document review of design documents completed.
 - [ ] Confirm academic submission requirements with project guide.
 
 ### Repository Setup
 
 - [x] GitHub repository created.
 - [x] Documentation folder structure created.
-- [ ] Documentation files populated and reviewed.
-- [ ] Git repository cloned and verified locally.
-- [ ] Initial project documentation commit.
+- [x] Documentation files populated and refined.
+- [ ] Git repository status verified and documentation commit pushed.
 
 ## Current Technical Implementation
 
@@ -66,14 +66,13 @@ Requirements and initial system design are prepared. Application implementation 
 
 ## Next Tasks
 
-1. Complete and review project documentation.
-2. Verify repository and Git setup.
-3. Prepare frontend and backend project structure.
-4. Configure environment variables.
-5. Set up Express server.
-6. Configure MongoDB connection.
-7. Implement authentication and authorization foundations.
-8. Develop modules incrementally.
+1. Finalize milestone-specific pending decisions (`D-37`–`D-42`) before their respective implementation milestones.
+2. Review and commit updated project documentation.
+3. Prepare frontend (`Vite`) and backend (`Express`) project structure.
+4. Configure environment variables and MongoDB Atlas connection.
+5. Implement bootstrap seed script (`Schools`, initial `AcademicYears`, initial Admin).
+6. Implement authentication, `express-session` + `connect-mongo`, CSRF protection, and authorization foundations.
+7. Develop modules incrementally.
 
 ## Development Notes
 

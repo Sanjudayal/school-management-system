@@ -5,7 +5,7 @@ This document records important project decisions.
 Status values:
 
 - Accepted: Decision approved for the current design.
-- Proposed: Requires further review before implementation.
+- Proposed: Requires further review or milestone finalization before implementation.
 
 ## D-01 — Teacher Assignment
 
@@ -16,6 +16,8 @@ Class groups are the basis of teacher assignment.
 - Each class group has one designated class teacher.
 - One teacher can manage multiple class groups.
 - Subject-wise assignment is excluded from MVP.
+
+*Refinement note:* See **D-28** (zero or one designated class teacher supported) and **D-27** (clearing active-year assignments on teacher deactivation).
 
 ## D-02 — Architecture Style
 
@@ -40,6 +42,8 @@ It includes:
 - School reference.
 
 Sectionless classes must be supported.
+
+*Refinement note:* See **D-24** (`academicYearId` reference to `AcademicYears`), **D-28** (nullable `classTeacherId`), and **D-35** (canonical grade/section normalization and uniqueness).
 
 ## D-04 — Extensible User Roles
 
@@ -100,6 +104,8 @@ The MVP initially operates with one active academic year while preserving histor
 
 A complicated automatic promotion engine is excluded.
 
+*Refinement note:* See **D-24** (`Schools.activeAcademicYearId` and `AcademicYears` collection) and **D-38** (pending academic-year transition rules).
+
 ## D-11 — Student and Enrollment Separation
 
 **Status:** Accepted
@@ -130,6 +136,8 @@ Use a suitable compound unique database index.
 
 All school-owned data access must enforce the correct school context.
 
+*Refinement note:* See **D-34** (mandatory trusted authentication context passed across service boundaries).
+
 ## D-15 — Permanent Student Identity
 
 **Status:** Accepted
@@ -138,6 +146,8 @@ All school-owned data access must enforce the correct school context.
 - Leaving school must not delete the permanent student record.
 - Readmission creates a new enrollment.
 - Historical enrollment information must be preserved.
+
+*Refinement note:* See **D-26** (deactivation/archiving instead of permanent deletion) and **D-29** / **D-30** (active enrollment uniqueness and atomic transfers).
 
 ## D-16 — API Format
 
@@ -184,6 +194,175 @@ Validate incoming data on the backend even when frontend validation is present.
 The backend must derive school identity from trusted authenticated server context.
 
 Never blindly trust schoolId supplied by the frontend.
+
+*Refinement note:* See **D-34** (trusted auth context across module services).
+
+## D-23 — Session-Based Authentication and CSRF Protection
+
+**Status:** Accepted
+
+Use `express-session` with `connect-mongo` for server-side authentication sessions.
+
+- Store session identifiers in `HttpOnly` cookies, with `Secure` enabled in production and an appropriate `SameSite` configuration.
+- Use a synchronizer token approach for CSRF protection with server-side sessions (exact implementation details finalized during the authentication milestone; see **D-37**).
+- Support server-side session revocation (on logout, password change/reset, and account deactivation).
+- Verify active account status (`Users.isActive`) on authenticated requests.
+
+## D-24 — Schools and AcademicYears Collections
+
+**Status:** Accepted
+
+Introduce explicit `Schools` and `AcademicYears` collections.
+
+- Store `activeAcademicYearId` and `timezone` (defaulting to `Asia/Kolkata`) on the `Schools` record.
+- Replace ambiguous academic-year strings with `academicYearId` references to `AcademicYears` on `ClassGroups`, `StudentEnrollments`, and `FeeRecords`.
+- Include minimal Admin-only school settings and academic-year management while preserving historical academic-year records.
+
+## D-25 — Bootstrap Seeding and Password Lifecycle
+
+**Status:** Accepted
+
+Bootstrap the initial school, initial academic year, and initial Admin account through a secure seed script.
+
+- No public registration is permitted.
+- Support Admin-managed teacher credentials and Admin-triggered teacher password resets (`PATCH /api/teachers/:id/password`).
+- Support authenticated user self-service password changes (`PATCH /api/auth/password`), requiring current password verification.
+- Require teachers to change temporary passwords after Admin-triggered resets (`Users.mustChangePassword`).
+- Revoke existing sessions following any password change or reset.
+- Do not introduce additional Admin management UI in the MVP.
+
+## D-26 — Soft Deactivation Over Permanent Deletion
+
+**Status:** Accepted
+
+Clarify that removing student or teacher records in MVP requirements means deactivation or archiving (`isActive` / `employmentStatus`), never permanent deletion of historical records.
+
+## D-27 — Separation of User Login Status and Teacher Employment Status
+
+**Status:** Accepted
+
+Separate `Users.isActive` (login access) from `Teachers.employmentStatus` (enum: `active`, `inactive`; no additional employment statuses in the MVP).
+
+Deactivating a teacher must atomically:
+
+- Set `Teachers.employmentStatus` to `inactive` and `Users.isActive` to `false`.
+- Revoke all active login sessions for that user.
+- Clear `ClassGroups.classTeacherId` **only within the school's active academic year** (`Schools.activeAcademicYearId`), preserving historical academic-year assignments.
+
+## D-28 — Optional Designated Class Teacher
+
+**Status:** Accepted
+
+Refines **D-01** and **D-03**: a `ClassGroup` may have zero or one designated class teacher (`classTeacherId` nullable), allowing class groups to exist unassigned or have their teacher removed. One teacher may still manage multiple class groups.
+
+## D-29 — Active Enrollment Uniqueness
+
+**Status:** Accepted
+
+Enforce at most one `active` enrollment per student per school using a partial unique database index on `StudentEnrollments` (`{ schoolId: 1, studentId: 1 }` with `partialFilterExpression: { status: 'active' }`), while allowing historical `completed` and `transferred` enrollments.
+
+## D-30 — Atomic Student Transfers and Yearly Aggregation
+
+**Status:** Accepted
+
+Student transfers must atomically (via database transaction) mark the previous enrollment as `transferred` and create a new `active` enrollment in the target class group.
+
+- Preserve all historical attendance records and fee obligations against their respective enrollments.
+- Aggregate yearly student reports across all relevant enrollments for the academic year.
+
+## D-31 — Canonical Attendance Dates
+
+**Status:** Accepted
+
+Store `Attendances.attendanceDate` as validated canonical `YYYY-MM-DD` strings interpreted in the school's local calendar (`Schools.timezone`, default `Asia/Kolkata`).
+
+- Prevent recording attendance for future dates relative to the school's local date.
+- Enforce duplicate prevention via a compound unique index on `(schoolId, studentEnrollmentId, attendanceDate)`.
+
+## D-32 — Financial Precision, Balances, and Transactions
+
+**Status:** Accepted
+
+Store all monetary amounts (`FeeRecords` and `FeePayments`) in integer minor currency units (`paise`).
+
+- Separate `totalAmount` from `outstandingBalance` on `FeeRecords`.
+- Use MongoDB transactions when recording payments to keep `FeePayments` creation and `FeeRecords` balance/status updates consistent and prevent overpayment.
+- Enforce unique receipt numbers per school (`{ schoolId: 1, receiptNumber: 1 }`).
+
+## D-33 — Role-Scoped Student and Attendance Access
+
+**Status:** Accepted
+
+- Teachers can access only their assigned class groups and only the minimum student information required for their responsibilities: `studentId`, `admissionNumber`, `name`, `gender`, class (`gradeName`), `section`, and `enrollmentStatus`.
+- Guardian contacts, address, date of birth, and financial information remain strictly Admin-only.
+- Admin can view and manage attendance across all class groups within the school; teachers can manage attendance only for their assigned class groups.
+
+## D-34 — Module Boundaries and Trusted Service Context
+
+**Status:** Accepted
+
+Enforce clear modular monolith boundaries: cross-module interactions must go through shared service functions rather than bypassing module logic or duplicating authorization checks. All school-owned service operations must require a mandatory trusted authentication context (`{ schoolId, userId, role }`) derived from the authenticated session.
+
+## D-35 — Explicit References, Normalization, Indexes, and Transactions
+
+**Status:** Accepted
+
+- Define explicit Mongoose reference targets (`ClassGroups.classTeacherId` -> `Teachers._id`, `Attendances.markedBy` and `FeePayments.recordedBy` -> `Users._id`, `academicYearId` -> `AcademicYears._id`).
+- Normalize class (`gradeName`) and optional section (`section`) values canonically (using `null` for sectionless classes and non-sparse compound unique indexes to prevent duplicate class groups).
+- Define required unique and compound query indexes across collections.
+- Require MongoDB transactions (supported by MongoDB Atlas) for multi-document operations: teacher + user creation, teacher deactivation, atomic student transfers, and fee payment recording.
+
+## D-36 — Supporting Technology Choices
+
+**Status:** Accepted
+
+Adopt the following supporting libraries and tools within the established MERN stack:
+
+- **Frontend:** `Vite`, `React Router`, `Tailwind CSS`, `Axios`
+- **Backend & Security:** `Express`, `Mongoose`, `MongoDB Atlas`, `Zod`, `bcrypt`, `express-session`, `connect-mongo`, `Helmet`, `express-rate-limit`
+- **Testing:** `Vitest`, `Supertest`, `Postman`
+
+---
+
+## Pending Decisions (Proposed)
+
+The following items are intentionally deferred until their respective implementation milestones and must be finalized before implementing the affected features.
+
+## D-37 — CSRF Synchronizer Token Implementation Details
+
+**Status:** Proposed
+
+Finalize exact CSRF token issuance endpoint/lifecycle, header name, and validation middleware behavior for `express-session` during the authentication milestone.
+
+## D-38 — Academic Year Transition and Enrollment Rollover Rules
+
+**Status:** Proposed
+
+Finalize exact rules for activating a new academic year (`PATCH /api/academic-years/:id/activate`), including how existing `active` enrollments from the prior academic year are closed or marked `completed` and whether unpaid fee records remain open for collection.
+
+## D-39 — Detailed API Payloads, Filters, and Pagination Contracts
+
+**Status:** Proposed
+
+Finalize per-endpoint request/response schemas, query filters, sorting options, and exact pagination metadata structure before implementing each feature module.
+
+## D-40 — Fee Record Adjustment and Payment Reversal Policies
+
+**Status:** Proposed
+
+Finalize allowed `FeeRecords.status` enum values and transitions, fee editing/waiver rules, and whether erroneous `FeePayments` are reversed via compensating/void records rather than deletion before implementing the fees module.
+
+## D-41 — Attendance Correction Rules and Bulk Submission Semantics
+
+**Status:** Proposed
+
+Finalize bulk class-attendance submission semantics (upsert vs. reject-existing, partial vs. atomic batch), edit time windows for teachers, and Admin override/audit expectations before implementing the attendance module.
+
+## D-42 — Automated Testing and Database Backup Procedures
+
+**Status:** Proposed
+
+Finalize unit/integration test setup (`Vitest`, `Supertest`, test database isolation), `Postman` collection workflow, and MongoDB Atlas backup/recovery procedures before testing and deployment milestones.
 
 ---
 
