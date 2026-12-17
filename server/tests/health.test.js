@@ -1,8 +1,13 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import app from '../src/app.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import app, { createApp } from '../src/app.js';
 
-describe('API Foundation', () => {
+describe('API Foundation & Readiness', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
   describe('GET /api/health', () => {
     it('returns 200 with standard success payload and security headers', async () => {
       const response = await request(app).get('/api/health');
@@ -18,6 +23,78 @@ describe('API Foundation', () => {
         },
       });
       expect(typeof response.body.data.timestamp).toBe('string');
+    });
+
+    it('omits internal environment metadata when NODE_ENV is production', async () => {
+      vi.resetModules();
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('MONGODB_URI', 'mongodb://localhost:27017/school_management_test');
+
+      const { createApp: createProdApp } = await import('../src/app.js');
+      const prodApp = createProdApp({
+        checkReadiness: async () => ({ ready: true, database: 'connected' }),
+      });
+
+      const response = await request(prodApp).get('/api/health');
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).not.toHaveProperty('environment');
+      expect(response.body.data).toMatchObject({ status: 'ok' });
+      expect(typeof response.body.data.timestamp).toBe('string');
+    });
+  });
+
+  describe('GET /api/ready', () => {
+    it('returns 200 when database readiness check succeeds', async () => {
+      const testApp = createApp({
+        checkReadiness: async () => ({ ready: true, database: 'connected' }),
+      });
+
+      const response = await request(testApp).get('/api/ready');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        success: true,
+        message: 'Server is ready',
+        data: {
+          status: 'ready',
+          database: 'connected',
+        },
+      });
+      expect(typeof response.body.data.timestamp).toBe('string');
+    });
+
+    it('returns 503 when database readiness check reports unavailable', async () => {
+      const testApp = createApp({
+        checkReadiness: async () => ({ ready: false, database: 'unavailable' }),
+      });
+
+      const response = await request(testApp).get('/api/ready');
+
+      expect(response.status).toBe(503);
+      expect(response.body).toMatchObject({
+        success: false,
+        message: 'Database is unavailable',
+        data: {
+          status: 'not_ready',
+          database: 'unavailable',
+        },
+      });
+    });
+
+    it('returns sanitized 503 when readiness check throws unexpectedly', async () => {
+      const testApp = createApp({
+        checkReadiness: async () => {
+          throw new Error('mongodb+srv://secretUser:secretPass@cluster.mongodb.net/db failed');
+        },
+      });
+
+      const response = await request(testApp).get('/api/ready');
+
+      expect(response.status).toBe(503);
+      expect(response.body.message).toBe('Database is unavailable');
+      expect(JSON.stringify(response.body)).not.toContain('secretPass');
+      expect(JSON.stringify(response.body)).not.toContain('mongodb+srv');
     });
   });
 

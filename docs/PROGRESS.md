@@ -6,11 +6,11 @@ School Management System — MERN Stack
 
 ## Current Phase
 
-Phase 3 — Project Initialization (Milestone 3.1 — Application Foundation Complete)
+Phase 3 — Project Initialization (Milestone 3.2 — MongoDB Database Integration Complete)
 
 ## Overall Status
 
-Requirements and refined system design baseline are complete (`D-01`–`D-36` accepted; milestone-specific details `D-37`–`D-42` pending). Milestone 3.1 (Application Foundation) has been implemented and verified with backend health checks (`Vitest` + `Supertest`), frontend production build (`Vite` + `Tailwind CSS`), and live Vite-to-Express proxy verification. MongoDB connectivity, authentication, and business modules have not started yet.
+Requirements and refined system design baseline are complete (`D-01`–`D-36` accepted; milestone-specific details `D-37`–`D-42` pending). Milestone 3.1 (Application Foundation) and Milestone 3.2 (MongoDB Database Integration) are complete and verified with `19/19` isolated automated tests (`Vitest` + `Supertest`), the frontend production build (`Vite`), and live MongoDB Atlas connectivity via `GET /api/ready` (direct and Vite-proxied). Authentication and business modules have not started yet.
 
 ## Completed Work
 
@@ -55,31 +55,41 @@ Requirements and refined system design baseline are complete (`D-01`–`D-36` ac
 - [x] Frontend React + Vite project initialized with Tailwind CSS v4, Axios client, Vite `/api` proxy, and health-check verification screen.
 - [x] Automated backend tests (`Vitest` + `Supertest`) and frontend production build verified.
 
+#### Milestone 3.2 — MongoDB Database Integration
+
+- [x] `mongoose` installed and `server/package-lock.json` updated.
+- [x] Zod environment validation extended (`MONGODB_URI` required outside `NODE_ENV=test`, secret-free validation errors, `.env` skipped in `test` mode).
+- [x] `server/src/config/database.js` implemented with reusable connection pool, bounded timeouts, sanitized error handling, graceful disconnect, and bounded readiness ping.
+- [x] `server/src/server.js` updated to connect before listening, exit non-zero on startup DB failure, and close HTTP + MongoDB connections gracefully.
+- [x] `GET /api/ready` added via `createApp({ checkReadiness })` dependency injection (returns `200` when ready, sanitized `503` when unavailable) while preserving `GET /api/health`.
+- [x] Frontend verification screen updated with independent Backend API (`GET /api/health`) and MongoDB Atlas (`GET /api/ready`) status cards (`Promise.allSettled`).
+- [x] Isolated automated tests (`19/19` passing across `env`, mocked `database`, and `health`/`ready` suites) and frontend production build verified.
+- [x] Live MongoDB Atlas connectivity verified via `GET /api/ready` (`200`, `database: "connected"`).
+
 ## Current Technical Implementation
 
-| Component          | Status                                                            |
-| ------------------ | ----------------------------------------------------------------- |
-| React frontend     | Foundation initialized (Vite, Tailwind CSS v4, Axios health page) |
-| Express backend    | Foundation initialized (ESM, Helmet, CORS, error handling, `/api/health`) |
-| MongoDB connection | Not started                                                       |
-| Authentication     | Not started                                                       |
-| Student module     | Not started                                                       |
-| Teacher module     | Not started                                                       |
-| Academics module   | Not started                                                       |
-| Attendance module  | Not started                                                       |
-| Fees module        | Not started                                                       |
-| Dashboards         | Not started                                                       |
-| Reports            | Not started                                                       |
-| Testing            | Backend health/error-handling tests passing (`Vitest` + `Supertest`) |
-| Deployment         | Not started                                                       |
+| Component          | Status                                                                 |
+| ------------------ | ---------------------------------------------------------------------- |
+| React frontend     | Foundation initialized (Vite, Tailwind CSS v4, Axios health/ready page)|
+| Express backend    | Foundation + readiness endpoint (`ESM, Helmet, CORS, /health, /ready`) |
+| MongoDB connection | Mongoose connection module & Atlas readiness verified (`GET /api/ready`) |
+| Authentication     | Not started                                                            |
+| Student module     | Not started                                                            |
+| Teacher module     | Not started                                                            |
+| Academics module   | Not started                                                            |
+| Attendance module  | Not started                                                            |
+| Fees module        | Not started                                                            |
+| Dashboards         | Not started                                                            |
+| Reports            | Not started                                                            |
+| Testing            | 19 isolated backend tests passing (`Vitest` + `Supertest` + mocks)     |
+| Deployment         | Not started                                                            |
 
 ## Next Tasks
 
-1. Configure MongoDB Atlas connection and database startup/shutdown lifecycle (Milestone 3.2).
-2. Implement bootstrap seed script (`Schools`, initial `AcademicYears`, initial Admin).
-3. Finalize `D-37` (CSRF synchronizer token details) and implement authentication (`express-session` + `connect-mongo`), CSRF protection, and authorization foundations.
-4. Finalize milestone-specific pending decisions (`D-38`–`D-42`) before their respective feature modules.
-5. Develop business modules incrementally.
+1. Implement bootstrap seed script (`Schools`, initial `AcademicYears`, initial Admin) (Milestone 3.3).
+2. Finalize `D-37` (CSRF synchronizer token details) and implement authentication (`express-session` + `connect-mongo`), CSRF protection, and authorization foundations.
+3. Finalize milestone-specific pending decisions (`D-38`–`D-42`) before their respective feature modules.
+4. Develop business modules incrementally.
 
 ## Development Notes
 

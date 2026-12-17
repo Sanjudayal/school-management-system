@@ -1,15 +1,16 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import { checkDatabaseReadiness } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
-import apiRoutes from './routes/index.js';
+import { createApiRouter } from './routes/index.js';
 
 /**
  * Creates and configures the Express application instance without binding a network port.
  */
-export function createApp() {
+export function createApp({ checkReadiness = checkDatabaseReadiness } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -22,7 +23,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: '10kb' }));
 
-  app.use('/api', apiRoutes);
+  app.use('/api', createApiRouter({ checkReadiness }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

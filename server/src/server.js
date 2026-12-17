@@ -1,20 +1,57 @@
 import app from './app.js';
+import { connectDatabase, disconnectDatabase, sanitizeDatabaseError } from './config/database.js';
 import { env } from './config/env.js';
 
-const server = app.listen(env.PORT, () => {
-  console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
-});
+let server;
+let isShuttingDown = false;
 
-function shutdown(signal) {
-  console.log(`Received ${signal}. Shutting down gracefully...`);
-  server.close((err) => {
-    if (err) {
-      console.error('Error during server shutdown:', err);
-      process.exit(1);
-    }
-    process.exit(0);
+async function startServer() {
+  if (!env.MONGODB_URI) {
+    console.error('Startup failed: MONGODB_URI is required to start the server.');
+    process.exit(1);
+  }
+
+  try {
+    await connectDatabase(env.MONGODB_URI);
+    console.log('MongoDB connection established.');
+  } catch (error) {
+    console.error(sanitizeDatabaseError(error));
+    process.exit(1);
+  }
+
+  server = app.listen(env.PORT, () => {
+    console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
+}
+
+async function shutdown(signal) {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
+  console.log(`Received ${signal}. Shutting down gracefully...`);
+
+  try {
+    if (server) {
+      await new Promise((resolve, reject) => {
+        server.close((err) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          resolve();
+        });
+      });
+    }
+    await disconnectDatabase();
+    process.exit(0);
+  } catch (error) {
+    console.error('Error during server shutdown:', sanitizeDatabaseError(error));
+    process.exit(1);
+  }
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+startServer();
