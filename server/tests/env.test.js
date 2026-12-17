@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnv } from '../src/config/env.js';
+
+describe('Environment configuration validation', () => {
+  it('allows missing MONGODB_URI when NODE_ENV is test', () => {
+    const config = parseEnv({ NODE_ENV: 'test' });
+
+    expect(config.NODE_ENV).toBe('test');
+    expect(config.PORT).toBe(5000);
+    expect(config.MONGODB_URI).toBeUndefined();
+  });
+
+  it('requires MONGODB_URI when NODE_ENV is development or production', () => {
+    expect(() => parseEnv({ NODE_ENV: 'development' })).toThrow(/MONGODB_URI/);
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/MONGODB_URI/);
+  });
+
+  it('rejects invalid MONGODB_URI formats without leaking the input value', () => {
+    const secretLikeInvalidUri = 'https://user:superSecretPassword@example.com/db';
+
+    let caughtError;
+    try {
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: secretLikeInvalidUri,
+      });
+    } catch (error) {
+      caughtError = error;
+    }
+
+    expect(caughtError).toBeInstanceOf(Error);
+    expect(caughtError.message).toMatch(/MONGODB_URI must begin with mongodb:\/\//);
+    expect(caughtError.message).not.toContain('superSecretPassword');
+    expect(caughtError.message).not.toContain(secretLikeInvalidUri);
+  });
+
+  it('rejects MONGODB_URI missing a database name in the path', () => {
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: 'mongodb+srv://user:secret@cluster.example.net/?retryWrites=true',
+      })
+    ).toThrow(/target database name/);
+  });
+
+  it('accepts valid mongodb+srv URI with a database name', () => {
+    const config = parseEnv({
+      NODE_ENV: 'development',
+      PORT: '5000',
+      CLIENT_ORIGIN: 'http://localhost:5173',
+      MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net/school_management_dev?retryWrites=true',
+    });
+
+    expect(config.NODE_ENV).toBe('development');
+    expect(config.PORT).toBe(5000);
+    expect(config.MONGODB_URI).toContain('school_management_dev');
+  });
+});
