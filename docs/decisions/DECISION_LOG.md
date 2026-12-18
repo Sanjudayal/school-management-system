@@ -364,6 +364,18 @@ Finalize bulk class-attendance submission semantics (upsert vs. reject-existing,
 
 Finalize unit/integration test setup (`Vitest`, `Supertest`, test database isolation), `Postman` collection workflow, and MongoDB Atlas backup/recovery procedures before testing and deployment milestones.
 
+## D-43 — Password Hashing and Input Limits
+
+**Status:** Accepted
+
+Use asynchronous bcrypt hashing with work factor 12. New passwords must contain at least 12 characters and must not exceed bcrypt's 72-byte UTF-8 input limit. Reject oversized passwords rather than truncating them. The `passwordHash` field is excluded from default query selection and serialized Mongoose objects.
+
+## D-44 — Safe Initial Bootstrap
+
+**Status:** Accepted
+
+Run initial school/year/Admin setup manually in development only. Require an interactive terminal, exact target database-name confirmation, and masked Admin password entry. Refuse databases containing initialization data. Create the school, active academic year, pointer, Admin, and a singleton operational marker in one MongoDB transaction. The marker's unique `_id` prevents concurrent/repeated initialization; bootstrap never overwrites existing credentials or records.
+
 ---
 
 ## Decision Management Rules

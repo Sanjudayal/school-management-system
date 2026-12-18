@@ -68,9 +68,12 @@ describe('Database connection module (mocked)', () => {
   });
 
   it('sanitizes URIs and credentials from connection errors', async () => {
-    mockConnect.mockRejectedValue(
-      new Error('Failed connecting to mongodb+srv://admin:TopSecret123@cluster.example.net/school_management_dev')
+    const connectionFailure = new Error(
+      'Failed connecting to mongodb+srv://admin:TopSecret123@cluster.example.net/school_management_dev'
     );
+    connectionFailure.name = 'MongoServerSelectionError';
+    connectionFailure.code = 'ETIMEDOUT';
+    mockConnect.mockRejectedValue(connectionFailure);
 
     let caughtError;
     try {
@@ -80,6 +83,8 @@ describe('Database connection module (mocked)', () => {
     }
 
     expect(caughtError).toBeInstanceOf(Error);
+    expect(caughtError.name).toBe('MongoServerSelectionError');
+    expect(caughtError.code).toBe('ETIMEDOUT');
     expect(caughtError.message).toContain('[redacted-mongodb-uri]');
     expect(caughtError.message).not.toContain('TopSecret123');
     expect(sanitizeDatabaseError('mongodb://user:pass@localhost/db')).toBe('[redacted-mongodb-uri]');

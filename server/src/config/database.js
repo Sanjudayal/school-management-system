@@ -42,7 +42,14 @@ export async function connectDatabase(uri, options = {}) {
     })
     .then(() => mongoose.connection)
     .catch((error) => {
-      throw new Error(`Database connection failed: ${sanitizeDatabaseError(error)}`);
+      const connectionError = new Error(
+        `Database connection failed: ${sanitizeDatabaseError(error)}`
+      );
+      connectionError.name = error?.name || 'Error';
+      connectionError.code = error?.code;
+      connectionError.codeName = error?.codeName;
+      connectionError.errorLabels = error?.errorLabels;
+      throw connectionError;
     })
     .finally(() => {
       pendingConnectionPromise = null;
