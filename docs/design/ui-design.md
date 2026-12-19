@@ -196,3 +196,14 @@ Do not build these screens in the initial version:
 The screen inventory is a functional baseline, not a finalized visual design.
 
 Create wireframes or screen layouts before implementing complex screens. Keep shared UI components reusable and avoid duplicating the same layout across modules.
+
+## 12. Frontend Implementation Standards
+
+- Use the centralized Tailwind theme in `client/src/index.css`: neutral application background, white surfaces, forest-green primary accent, slate text, restrained semantic colors, and `Inter` or the system sans-serif fallback.
+- Reuse the shared components in `client/src/components/ui/` (`Button`, `Input`, `Alert`, `Card`, `EmptyState`, `Modal`) instead of duplicating primitive styles.
+- Use Lucide icons consistently. Do not use emojis or decorative illustrations as interface icons.
+- Keep application screens structured and information-dense, using tables or cards only where they communicate real data.
+- Use 150–250ms transitions for navigation and interaction states and support `prefers-reduced-motion`.
+- Provide loading, error, empty, disabled and confirmation states for every interactive screen.
+- Dashboard statistics must come from backend APIs. Do not fabricate counts, charts or activity feeds before those APIs exist.
+- Preserve separate Admin and Teacher navigation groups and do not expose unsupported MVP modules.

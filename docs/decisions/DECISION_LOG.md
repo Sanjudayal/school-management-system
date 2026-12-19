@@ -395,6 +395,14 @@ Add a non-negative integer `Users.authVersion`, defaulting to `0`, and store the
 
 ---
 
+## D-46 — Frontend Authentication and Reusable UI Foundation
+
+**Status:** Accepted
+
+Use React Context for the authentication state and React Router for application routing. Restore identity with `GET /api/auth/me`; keep the CSRF synchronizer token only in application memory and obtain it before login and protected state-changing requests. Never use browser storage for passwords, session identifiers or authentication tokens.
+
+Use a shared responsive application shell for Admin and Teacher workspaces, role-specific navigation groups, reusable UI primitives, and honest placeholder states for modules without backend APIs. Frontend route guards improve navigation and UX but remain advisory; all authorization and school data isolation remain enforced by the backend.
+
 ## Decision Management Rules
 
 1. Do not change an accepted decision without discussing it first.
