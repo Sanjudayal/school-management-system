@@ -1,6 +1,9 @@
 import request from 'supertest';
+import session from 'express-session';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import app, { createApp } from '../src/app.js';
+import { createApp } from '../src/app.js';
+
+const app = createApp({ sessionStore: new session.MemoryStore() });
 
 describe('API Foundation & Readiness', () => {
   afterEach(() => {
@@ -29,10 +32,12 @@ describe('API Foundation & Readiness', () => {
       vi.resetModules();
       vi.stubEnv('NODE_ENV', 'production');
       vi.stubEnv('MONGODB_URI', 'mongodb://localhost:27017/school_management_test');
+      vi.stubEnv('SESSION_SECRET', 'a-production-only-session-secret-with-adequate-length');
 
       const { createApp: createProdApp } = await import('../src/app.js');
       const prodApp = createProdApp({
         checkReadiness: async () => ({ ready: true, database: 'connected' }),
+        sessionStore: new session.MemoryStore(),
       });
 
       const response = await request(prodApp).get('/api/health');

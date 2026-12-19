@@ -1,5 +1,48 @@
-import HealthCheckPage from './features/health/HealthCheckPage.jsx';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import ApplicationShell from './components/layout/ApplicationShell.jsx';
+import { AuthInitializationGate, MandatoryPasswordRoute, ProtectedRoute, PublicOnlyRoute } from './app/RouteGuards.jsx';
+import { AuthProvider } from './features/auth/AuthContext.jsx';
+import LoginPage from './features/auth/LoginPage.jsx';
+import PasswordChangePage from './features/auth/PasswordChangePage.jsx';
+import AdminOverview from './features/dashboard/AdminOverview.jsx';
+import TeacherOverview from './features/dashboard/TeacherOverview.jsx';
+import StatusPage from './features/status/StatusPage.jsx';
 
 export default function App() {
-  return <HealthCheckPage />;
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route element={<AuthInitializationGate />}>
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<PasswordChangePage />} path="/change-password" />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<MandatoryPasswordRoute />}>
+                <Route element={<ApplicationShell />}>
+                <Route element={<ProtectedRoute roles={['admin']} />}>
+                  <Route path="/admin" element={<AdminOverview />} />
+                  <Route path="/admin/:module" element={<StatusPage type="not-found" />} />
+                </Route>
+                <Route element={<ProtectedRoute roles={['teacher']} />}>
+                  <Route path="/teacher" element={<TeacherOverview />} />
+                  <Route path="/teacher/:module" element={<StatusPage type="not-found" />} />
+                </Route>
+                </Route>
+              </Route>
+            </Route>
+
+            <Route path="/unauthorized" element={<StatusPage type="unauthorized" />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<StatusPage />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }

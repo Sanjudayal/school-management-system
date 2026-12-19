@@ -49,10 +49,61 @@ describe('Environment configuration validation', () => {
       PORT: '5000',
       CLIENT_ORIGIN: 'http://localhost:5173',
       MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.net/school_management_dev?retryWrites=true',
+      SESSION_SECRET: 'a-development-only-session-secret-with-adequate-length',
     });
 
     expect(config.NODE_ENV).toBe('development');
     expect(config.PORT).toBe(5000);
     expect(config.MONGODB_URI).toContain('school_management_dev');
+    expect(config.SESSION_TTL_HOURS).toBe(8);
+    expect(config.TRUST_PROXY_HOPS).toBe(0);
+  });
+
+  it('requires a strong session secret outside tests and permits isolated test configuration', () => {
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: 'mongodb://localhost:27017/school_management_dev',
+      })
+    ).toThrow(/SESSION_SECRET/);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb://localhost:27017/school_management_dev',
+        SESSION_SECRET: 'short',
+      })
+    ).toThrow(/32 UTF-8 bytes/);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: 'mongodb://localhost:27017/school_management_dev',
+        SESSION_SECRET: 'a'.repeat(48),
+      })
+    ).toThrow(/character variety/);
+
+    expect(parseEnv({ NODE_ENV: 'test' }).SESSION_SECRET).toBeUndefined();
+  });
+
+  it('validates session lifetime and explicit proxy hop settings', () => {
+    const config = parseEnv({
+      NODE_ENV: 'development',
+      MONGODB_URI: 'mongodb://localhost:27017/school_management_dev',
+      SESSION_SECRET: 'a-development-only-session-secret-with-adequate-length',
+      SESSION_TTL_HOURS: '12',
+      TRUST_PROXY_HOPS: '1',
+    });
+
+    expect(config.SESSION_TTL_HOURS).toBe(12);
+    expect(config.TRUST_PROXY_HOPS).toBe(1);
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: 'mongodb://localhost:27017/school_management_dev',
+        SESSION_SECRET: 'a-development-only-session-secret-with-adequate-length',
+        SESSION_TTL_HOURS: '0',
+      })
+    ).toThrow(/SESSION_TTL_HOURS/);
   });
 });

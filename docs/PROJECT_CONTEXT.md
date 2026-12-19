@@ -135,9 +135,7 @@ See `docs/decisions/DECISION_LOG.md` for the detailed decisions.
 
 ## 11. Current Development Status
 
-The requirements and initial system design have been prepared.
-
-The project repository and documentation structure have been created. Application implementation has not yet started.
+Requirements, design, the application foundation, MongoDB integration, identity models, initial administrator bootstrap, and backend authentication/authorization are implemented. Frontend authentication and the remaining MVP modules are pending.
 
 Refer to `docs/PROGRESS.md` for the latest development status.
 

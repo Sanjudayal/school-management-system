@@ -324,15 +324,22 @@ Adopt the following supporting libraries and tools within the established MERN s
 
 ---
 
+## D-37 — CSRF Synchronizer Token Contract
+
+**Status:** Accepted
+
+Use the synchronizer-token pattern for all state-changing API requests:
+
+- `GET /api/auth/csrf-token` creates or returns a 32-byte cryptographically random token encoded as 64 lowercase hexadecimal characters and stores it in the server-side session.
+- Clients send the token in the `X-CSRF-Token` request header for `POST`, `PUT`, `PATCH`, and `DELETE`, including login and logout.
+- Compare token bytes using `timingSafeEqual` after validating both values and their lengths. Return a sanitized `403` response for missing or invalid values.
+- Regenerate the token with the session ID after successful login. Return the replacement in the login response; clients may also retrieve it from the CSRF endpoint.
+- Send `Cache-Control: no-store` on authentication responses. The health and readiness endpoints remain unaffected.
+- Apply rate limits to login and CSRF-token issuance.
+
 ## Pending Decisions (Proposed)
 
 The following items are intentionally deferred until their respective implementation milestones and must be finalized before implementing the affected features.
-
-## D-37 — CSRF Synchronizer Token Implementation Details
-
-**Status:** Proposed
-
-Finalize exact CSRF token issuance endpoint/lifecycle, header name, and validation middleware behavior for `express-session` during the authentication milestone.
 
 ## D-38 — Academic Year Transition and Enrollment Rollover Rules
 
@@ -364,7 +371,37 @@ Finalize bulk class-attendance submission semantics (upsert vs. reject-existing,
 
 Finalize unit/integration test setup (`Vitest`, `Supertest`, test database isolation), `Postman` collection workflow, and MongoDB Atlas backup/recovery procedures before testing and deployment milestones.
 
+## Accepted Implementation Decisions
+
+## D-43 — Password Hashing and Input Limits
+
+**Status:** Accepted
+
+Use asynchronous bcrypt hashing with work factor 12. New passwords must contain at least 12 characters and must not exceed bcrypt's 72-byte UTF-8 input limit. Reject oversized passwords rather than truncating them. The `passwordHash` field is excluded from default query selection and serialized Mongoose objects.
+
+## D-44 — Safe Initial Bootstrap
+
+**Status:** Accepted
+
+Run initial school/year/Admin setup manually in development only. Require an interactive terminal, exact target database-name confirmation, and masked Admin password entry. Refuse databases containing initialization data. Create the school, active academic year, pointer, Admin, and a singleton operational marker in one MongoDB transaction. The marker's unique `_id` prevents concurrent/repeated initialization; bootstrap never overwrites existing credentials or records.
+
+## D-45 — Authentication Versioning for Session Revocation
+
+**Status:** Accepted
+
+Add a non-negative integer `Users.authVersion`, defaulting to `0`, and store the version in each authenticated session. Middleware compares the session version to the current User record on every authenticated request. Password changes and future password resets increment the version, making all existing sessions stale; each stale session is rejected even if its session-store record has not expired. Password change also destroys the current session. Existing users without the field are treated as version `0`, preserving the initial administrator created before this refinement.
+
+`Users.isActive` is independently checked on every authenticated request, so deactivated users are rejected even without relying on session deletion.
+
 ---
+
+## D-46 — Frontend Authentication and Reusable UI Foundation
+
+**Status:** Accepted
+
+Use React Context for the authentication state and React Router for application routing. Restore identity with `GET /api/auth/me`; keep the CSRF synchronizer token only in application memory and obtain it before login and protected state-changing requests. Never use browser storage for passwords, session identifiers or authentication tokens.
+
+Use a shared responsive application shell for Admin and Teacher workspaces, role-specific navigation groups, reusable UI primitives, and honest placeholder states for modules without backend APIs. Frontend route guards improve navigation and UX but remain advisory; all authorization and school data isolation remain enforced by the backend.
 
 ## Decision Management Rules
 

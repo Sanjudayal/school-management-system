@@ -48,11 +48,12 @@ Proposed fields:
 - `_id`
 - `schoolId` (ref: `Schools`, required)
 - `name`
-- `email`
-- `passwordHash` (`bcrypt`)
+- `email` (trimmed and lowercased before storage)
+- `passwordHash` (`bcrypt`; excluded from default query selection and serialized objects)
 - `role`: `'admin' | 'teacher'`
 - `isActive` (boolean, controls login access)
 - `mustChangePassword` (boolean, default `false`; set `true` on Admin-triggered teacher password reset)
+- `authVersion` (non-negative integer, default `0`; incremented on credential changes to invalidate existing sessions)
 - `createdAt`
 - `updatedAt`
 
@@ -204,6 +205,7 @@ Fee obligations and payment transactions must remain separate.
 ### Unique Indexes
 
 - `AcademicYears`: `{ schoolId: 1, name: 1 }` (unique)
+- `AcademicYears`: `{ schoolId: 1 }` (unique partial index where `isActive: true`, enforcing at most one active year per school)
 - `Users`: `{ schoolId: 1, email: 1 }` (unique)
 - `Teachers`: `{ schoolId: 1, userId: 1 }` (unique) and `{ schoolId: 1, employeeId: 1 }` (unique)
 - `Students`: `{ schoolId: 1, admissionNumber: 1 }` (unique)
@@ -226,6 +228,7 @@ Fee obligations and payment transactions must remain separate.
 
 The following operations must run inside MongoDB sessions/transactions (supported by MongoDB Atlas):
 
+0. **Initial bootstrap:** Atomically create the initial `School`, active `AcademicYear`, school active-year pointer, and Admin `User`; refuse if initialization data already exists.
 1. **Teacher creation:** Atomically create the `Users` credential record and `Teachers` profile record.
 2. **Teacher deactivation:** Atomically set `Teachers.employmentStatus = 'inactive'`, set `Users.isActive = false`, and clear `ClassGroups.classTeacherId` **only** on class groups matching the school's `activeAcademicYearId` (plus revoke active sessions in the session store).
 3. **Student transfer:** Atomically set the prior `StudentEnrollments` record to `status: 'transferred'` and insert the new `active` `StudentEnrollments` record.
@@ -264,3 +267,9 @@ The server must derive school identity from trusted authenticated context, not b
 These schemas represent the refined baseline design.
 
 Exact `FeeRecords.status` transitions, fee adjustment/payment reversal rules (`D-40`), and academic-year enrollment transition rules (`D-38`) remain marked as `Proposed` in `docs/decisions/DECISION_LOG.md` and will be finalized before their respective implementation milestones. Update this document if an approved design decision changes.
+
+The initial bootstrap uses an internal `bootstrapstates` collection with one fixed marker inserted in the same transaction as the initial records. Its unique `_id` prevents concurrent or repeated initialization; the collection itself is created before the transaction. This operational marker is not a school-domain record.
+
+Passwords are hashed asynchronously with bcrypt work factor 12. New passwords require at least 12 characters and are rejected above 72 UTF-8 bytes; inputs are never truncated. The hash is excluded from default Mongoose selection and object serialization.
+
+The `sessions` collection is managed by `connect-mongo` using the existing Mongoose MongoDB client. Sessions contain only the user ID, authentication version, and synchronizer CSRF token. `authVersion` defaults to `0`, so the administrator created before this field existed remains compatible; password changes update missing/zero versions atomically and all stale sessions are rejected on the next authenticated request.

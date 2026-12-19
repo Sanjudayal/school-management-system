@@ -9,6 +9,24 @@ const apiClient = axios.create({
   },
 });
 
+let csrfToken = null;
+
+export function getCsrfToken() {
+  return csrfToken;
+}
+
+export function setCsrfToken(token) {
+  csrfToken = typeof token === 'string' ? token : null;
+}
+
+apiClient.interceptors.request.use((config) => {
+  const stateChangingMethods = new Set(['post', 'put', 'patch', 'delete']);
+  if (stateChangingMethods.has((config.method || '').toLowerCase()) && csrfToken) {
+    config.headers['X-CSRF-Token'] = csrfToken;
+  }
+  return config;
+});
+
 export function getApiErrorMessage(error) {
   if (error.response?.data?.message) {
     return error.response.data.message;
