@@ -53,6 +53,7 @@ Proposed fields:
 - `role`: `'admin' | 'teacher'`
 - `isActive` (boolean, controls login access)
 - `mustChangePassword` (boolean, default `false`; set `true` on Admin-triggered teacher password reset)
+- `authVersion` (non-negative integer, default `0`; incremented on credential changes to invalidate existing sessions)
 - `createdAt`
 - `updatedAt`
 
@@ -270,3 +271,5 @@ Exact `FeeRecords.status` transitions, fee adjustment/payment reversal rules (`D
 The initial bootstrap uses an internal `bootstrapstates` collection with one fixed marker inserted in the same transaction as the initial records. Its unique `_id` prevents concurrent or repeated initialization; the collection itself is created before the transaction. This operational marker is not a school-domain record.
 
 Passwords are hashed asynchronously with bcrypt work factor 12. New passwords require at least 12 characters and are rejected above 72 UTF-8 bytes; inputs are never truncated. The hash is excluded from default Mongoose selection and object serialization.
+
+The `sessions` collection is managed by `connect-mongo` using the existing Mongoose MongoDB client. Sessions contain only the user ID, authentication version, and synchronizer CSRF token. `authVersion` defaults to `0`, so the administrator created before this field existed remains compatible; password changes update missing/zero versions atomically and all stale sessions are rejected on the next authenticated request.

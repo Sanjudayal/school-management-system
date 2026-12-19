@@ -1,6 +1,7 @@
-import app from './app.js';
+import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, sanitizeDatabaseError } from './config/database.js';
 import { env } from './config/env.js';
+import { createMongoSessionStore } from './config/session.js';
 
 let server;
 let isShuttingDown = false;
@@ -14,14 +15,15 @@ async function startServer() {
   try {
     await connectDatabase(env.MONGODB_URI);
     console.log('MongoDB connection established.');
+    const sessionStore = createMongoSessionStore();
+    const app = createApp({ sessionStore });
+    server = app.listen(env.PORT, () => {
+      console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+    });
   } catch (error) {
     console.error(sanitizeDatabaseError(error));
     process.exit(1);
   }
-
-  server = app.listen(env.PORT, () => {
-    console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
-  });
 }
 
 async function shutdown(signal) {

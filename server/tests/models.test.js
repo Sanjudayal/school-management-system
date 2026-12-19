@@ -41,6 +41,7 @@ describe('School, AcademicYear, and User models', () => {
     expect(user.email).toBe('admin@example.com');
     expect(user.isActive).toBe(true);
     expect(user.mustChangePassword).toBe(false);
+    expect(user.authVersion).toBe(0);
     await expect(user.validate()).resolves.toBeUndefined();
     expect(user.toJSON()).not.toHaveProperty('passwordHash');
     expect(user.toObject()).not.toHaveProperty('passwordHash');

@@ -6,25 +6,26 @@ School Management System — MERN Stack
 
 ## Current Phase
 
+
 Phase 4 — Authentication and Authorization
 
-Milestone 4.1 — Identity Models and Initial Admin Setup: Completed.
+Milestones 4.1, 4.2 and 4.3: Completed.
 
-Upcoming: Milestones 4.2 and 4.3 — Backend Authentication and Authorization.
+Upcoming: Milestone 4.4 — Frontend Authentication and Integration.
 
 ## Overall Status
 
-Requirements and refined system design baseline are complete (`D-01`–`D-36`, `D-43`, and `D-44` accepted; milestone-specific details `D-37`–`D-42` pending).
+Requirements and refined system design baseline are complete (`D-01`–`D-37`, `D-43`–`D-45` accepted; `D-38`–`D-42` remain pending).
 
-Milestones 3.1 (Application Foundation), 3.2 (MongoDB Database Integration), and 4.1 (Identity Models and Initial Admin Setup) are complete.
+Milestones 3.1 (Application Foundation), 3.2 (MongoDB Database Integration), 4.1 (Identity Models and Initial Admin Setup), and 4.2/4.3 (Backend Authentication and Authorization) are complete.
 
-The backend previously passed 34/34 isolated automated tests, and the latest scoped bootstrap verification passed 9/9 tests. The frontend production build and live MongoDB Atlas readiness check were verified during Milestone 3.2.
+The complete isolated backend suite passes 51/51 tests. Tests use injected models and in-memory session stores and do not connect to Atlas. The frontend production build and live MongoDB Atlas readiness check were verified during Milestone 3.2.
 
 The bootstrap script was successfully executed against the development database (`school_management_dev`), creating the initial school, academic year, and administrator account.
 
 The database collection creation permission issue was resolved by correcting the database user's database-specific `readWrite` privilege.
 
-The project is ready to proceed with backend authentication and authorization.
+The project is ready to proceed with frontend authentication and integration.
 
 ## Completed Work
 
@@ -49,7 +50,7 @@ The project is ready to proceed with backend authentication and authorization.
 - [x] REST API endpoint plan drafted.
 - [x] UI screen inventory prepared.
 - [x] Architecture and database decisions recorded (`D-01`–`D-22`).
-- [x] Documentation audit and design refinements applied (`D-23`–`D-36` accepted; `D-37`–`D-42` recorded as pending).
+- [x] Documentation audit and design refinements applied (`D-23`–`D-37` accepted; `D-38`–`D-42` remain pending).
 - [x] Initial cross-document review of design documents completed.
 - [ ] Confirm academic submission requirements with project guide.
 
@@ -98,22 +99,30 @@ The project is ready to proceed with backend authentication and authorization.
 - [x] Successfully executed the bootstrap script against `school_management_dev`.
 - [x] Successfully created the initial school, academic year, and administrator through the bootstrap transaction.
 - [ ] Independently inspect the initialized records and their relationships in MongoDB Atlas Data Explorer.
-- [ ] Run the complete backend test suite after the final diagnostic changes.
+- [x] Re-ran the complete backend test suite after the final bootstrap changes.
 
 #### Milestones 4.2 and 4.3 — Backend Authentication and Authorization
 
-- [ ] Finalize CSRF synchronizer-token implementation details (`D-37`).
-- [ ] Configure server-side session management using express-session and connect-mongo.
-- [ ] Implement login, logout, and current-user endpoints.
-- [ ] Implement secure session cookies and session lifecycle management.
-- [ ] Implement CSRF protection.
-- [ ] Implement authentication middleware.
-- [ ] Implement role-based authorization middleware.
-- [ ] Implement trusted school context and school-level data isolation.
-- [ ] Implement active-account and mandatory password-change enforcement.
-- [ ] Implement authenticated password change and session revocation.
-- [ ] Implement login rate limiting.
-- [ ] Verify authentication and authorization through automated and manual tests.
+- [x] Finalize D-37 CSRF synchronizer-token endpoint, header, token lifecycle, and response contract.
+- [x] Configure MongoDB-backed sessions using the existing Mongoose client, secure cookies, and validated session configuration.
+- [x] Implement login, logout, current-user, and password-change endpoints with strict Zod validation.
+- [x] Regenerate session IDs and CSRF tokens after login; revoke stale sessions using `authVersion`.
+- [x] Enforce CSRF protection on state-changing API requests and add authentication rate limits.
+- [x] Implement reusable authentication, role, trusted-school, active-account, and mandatory-password-change middleware.
+- [x] Resolve exactly one configured school and derive identity/role only from persisted user data.
+- [x] Add isolated tests for authentication, authorization, CSRF, revocation, rate limiting, and health/readiness endpoints.
+- [x] Verify the complete backend test suite (51/51 passing) and `git diff --check`.
+- [x] Document frontend authentication request/response contracts and local session-secret setup.
+- [x] Verified 51/51 isolated automated backend tests.
+- [x] Verified live backend health and MongoDB Atlas readiness.
+- [x] Verified live CSRF token generation.
+- [x] Verified unauthenticated access rejection (HTTP 401).
+- [x] Verified administrator login using the bootstrapped account.
+- [x] Verified authenticated user retrieval and session persistence.
+- [x] Verified logout rejection without a valid CSRF token (HTTP 403).
+- [x] Verified successful logout with a valid CSRF token.
+- [x] Verified session invalidation after logout.
+- [x] Completed all 9 live manual API verification checks.
 
 #### Milestone 4.4 — Frontend Authentication and Integration
 
@@ -132,7 +141,7 @@ The project is ready to proceed with backend authentication and authorization.
 | Express backend    | Foundation + readiness endpoint (`ESM, Helmet, CORS, /health, /ready`)                                                                                     |
 | MongoDB connection | Mongoose connection module & Atlas readiness verified (`GET /api/ready`)                                                                                   |
 | Identity           | School, AcademicYear, and User models implemented; password utilities and transactional bootstrap verified against live Atlas                              |
-| Authentication     | Pending (Milestones 4.2 and 4.3 are next: sessions, login, CSRF, and authorization)                                                                        |
+| Authentication     | Backend complete: MongoDB sessions, login/logout/me/password, CSRF, RBAC/context middleware, account enforcement, and session revocation                 |
 | Student module     | Not started                                                                                                                                                |
 | Teacher module     | Not started                                                                                                                                                |
 | Academics module   | Not started                                                                                                                                                |
@@ -140,20 +149,15 @@ The project is ready to proceed with backend authentication and authorization.
 | Fees module        | Not started                                                                                                                                                |
 | Dashboards         | Not started                                                                                                                                                |
 | Reports            | Not started                                                                                                                                                |
-| Testing            | Previously 34/34 isolated backend tests passed; latest scoped bootstrap tests 9/9 passed; live bootstrap successful; final full-suite verification pending |
+| Testing            | 51/51 isolated backend tests and 9/9 live manual API checks passed |                                                   |
 | Deployment         | Not started                                                                                                                                                |
 
 ## Next Tasks
 
-## Next Tasks
-
 1. Verify the initialized school, academic year, and administrator records in MongoDB Atlas Data Explorer.
-2. Run the complete backend test suite and commit Milestone 4.1.
-3. Finalize `D-37` (CSRF synchronizer-token details).
-4. Implement Milestones 4.2 and 4.3 together: Backend Authentication and Authorization.
-5. Implement Milestone 4.4: Frontend Authentication and Integration.
-6. Finalize milestone-specific pending decisions (`D-38`–`D-42`) before their respective implementation milestones.
-7. Develop the core school management modules incrementally.
+2. Implement Milestone 4.4: Frontend Authentication and Integration.
+3. Finalize milestone-specific pending decisions (`D-38`–`D-42`) before their respective implementation milestones.
+4. Develop the core school management modules incrementally.
 
 ## Development Notes
 

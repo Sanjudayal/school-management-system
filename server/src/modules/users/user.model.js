@@ -43,6 +43,13 @@ const userSchema = new mongoose.Schema(
       required: true,
       default: false,
     },
+    authVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+      validate: Number.isInteger,
+    },
   },
   {
     timestamps: true,

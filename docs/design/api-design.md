@@ -27,12 +27,31 @@ List endpoints should support pagination and relevant filters.
 
 | Method | Endpoint           | Purpose                                                              |
 | ------ | ------------------ | -------------------------------------------------------------------- |
+| GET    | /api/auth/csrf-token | Issue or retrieve the current session's CSRF synchronizer token      |
 | POST   | /api/auth/login    | Authenticate user and establish session (no public registration)     |
 | POST   | /api/auth/logout   | Destroy server-side session and clear cookie                         |
 | GET    | /api/auth/me       | Get current authenticated user (includes `mustChangePassword` flag)  |
 | PATCH  | /api/auth/password | Change own password (verifies current password; revokes sessions)    |
 
-CSRF synchronizer token issuance and header details are tracked as a pending decision (`D-37`) to be finalized during the authentication milestone.
+### Authentication Request and Response Contracts
+
+Before any state-changing request, the client calls `GET /api/auth/csrf-token` with credentials enabled. The response is `200` with `data.csrfToken` (a 64-character hexadecimal token); the browser stores the accompanying `HttpOnly` session cookie. Send the token in the `X-CSRF-Token` header for every `POST`, `PUT`, `PATCH`, and `DELETE` request, including login and logout. Missing or invalid tokens return a sanitized `403` response. Authentication responses use `Cache-Control: no-store`.
+
+`POST /api/auth/login` accepts only `{ "email": "admin@example.test", "password": "..." }`. Email is trimmed and lowercased. On success it regenerates the session ID and returns `{ success, message, data: { user, csrfToken } }`; the returned CSRF token replaces the pre-login token. The safe `user` fields are `_id`, `name`, `email`, `role`, `schoolId`, and `mustChangePassword`. Client-supplied `schoolId` or `role` is rejected. Invalid credentials and inactive users share the same `401` response. Login is limited to five attempts per 15 minutes per client IP.
+
+`GET /api/auth/me` returns `{ success, message, data: { user } }`, with the same safe user fields; unauthenticated or stale sessions receive `401`.
+
+`POST /api/auth/logout` accepts no body and requires `X-CSRF-Token`. On success it destroys the session, expires the cookie, and returns `{ success: true, message, data: null }`.
+
+`PATCH /api/auth/password` accepts only `{ "currentPassword": "...", "newPassword": "..." }` and requires both an authenticated session and `X-CSRF-Token`. The new password follows the existing 12-character minimum and 72-byte UTF-8 maximum. Success clears `mustChangePassword`, invalidates every existing session, clears the current cookie, and returns `{ success: true, message, data: null }`; the user signs in again.
+
+The server resolves exactly one configured School for login and rejects missing or ambiguous configuration. School ID and role always come from the persisted User record, never the request. Future protected module routes should compose authentication, trusted school context, role authorization, and mandatory-password-change middleware. `/api/auth/me`, CSRF issuance, logout, and password change remain available during mandatory password change.
+
+For local setup, generate `SESSION_SECRET` on your own machine using:
+
+    node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+
+Copy the command output into the local `server/.env`; do not commit or share it. `SESSION_TTL_HOURS` defaults to eight hours (allowed range: 1–168). Configure `TRUST_PROXY_HOPS` to the exact known reverse-proxy hop count when deployed behind a proxy; do not enable unrestricted proxy trust.
 
 ## 3.1 School Settings and Academic Year APIs (Admin-Only)
 
@@ -171,7 +190,6 @@ List endpoints should support pagination using a consistent convention (`page` a
 
 This is the refined baseline API contract. The following details remain pending (`Proposed` in `DECISION_LOG.md`) and will be finalized before their respective implementation milestones:
 
-- Exact CSRF synchronizer-token endpoint/header contract (`D-37`).
 - Academic-year activation rollover/enrollment handling rules (`D-38`).
 - Detailed request/response payloads, query filters, and pagination metadata (`D-39`).
 - Fee adjustment/waiver and payment reversal policies (`D-40`).
