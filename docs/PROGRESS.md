@@ -6,11 +6,13 @@ School Management System — MERN Stack
 
 ## Current Phase
 
-Phase 4 — Authentication and Authorization: Completed.
+Phase 5 — Core School Management Modules: In progress.
 
-Milestones 4.1, 4.2, 4.3 and 4.4 are complete.
+Phases 1, 2, 3 and 4 are complete.
 
-Upcoming: Phase 5 — Core School Management Modules.
+Milestone 5.1 — Teachers and Academics: Completed.
+
+Upcoming: Milestone 5.2 — Students and Enrollments.
 
 ## Overall Status
 
@@ -22,15 +24,59 @@ The application now has a working MERN foundation, MongoDB Atlas integration, id
 
 A reusable frontend design system and responsive application shell have been established for future business modules.
 
+### Milestone 5.1 — Teachers and Academics
+
+Implementation is complete, and core manual verification has passed.
+
+Implemented functionality:
+
+- Teacher Mongoose profiles with separated User credentials and employment status.
+- Admin-only teacher CRUD, status, password reset and transaction-backed account coordination.
+- Academic-year creation and explicit activation with one-active-year and historical-record invariants.
+- Class-group creation, normalization, duplicate/conflict prevention and designated-teacher assignment.
+- Admin Teachers and Academics frontend workspaces.
+- Teacher read-only Assigned Classes integration.
+- Trusted school context, role authorization, CSRF, Zod validation and authVersion session invalidation.
+- Corrected transaction session operation ordering: operations sharing a MongoDB session are sequential; automated coverage verifies no overlapping reads and session cleanup on failure.
+- Unexpected database failures return a generic API message; safe error type/code diagnostics remain in server logs, while operational application errors retain their messages.
+
+Teacher transaction regression verification:
+- Focused teacher transaction and API error tests: 4/4 passed.
+- Complete backend automated test suite: 57/57 passed.
+- `git diff --check`: Passed.
+
+CSRF token restoration follow-up:
+- Confirmed that session restoration called `/api/auth/me` but did not restore the in-memory CSRF token after browser reload.
+- Added centralized, single-flight CSRF token acquisition to the Axios client and awaited token restoration before completing authenticated session initialization.
+- Login token rotation and logout clearing remain intact; protected writes obtain a token before sending and are never blindly retried.
+- Frontend automated tests: 10/10 passed; backend automated tests: 57/57 passed.
+- Frontend production build: Passed; `git diff --check`: Passed.
+
+No Student, Enrollment, Attendance or Fee implementation is included in this milestone.
+
 Verification results:
-- Backend automated tests: 51/51 passed.
-- Frontend automated tests: 6/6 passed.
-- Backend live manual API checks: 9/9 passed.
-- Frontend manual browser checks: 14/14 passed.
+
+- Backend automated tests: 57/57 passed.
+- Frontend automated tests: 10/10 passed.
+- Backend live manual API checks (Phase 4): 9/9 passed.
+- Frontend manual browser checks (Phase 4): 14/14 passed.
+- Milestone 5.1 core manual workflows: 10/10 passed.
+- Milestone 5.1 final manual verification checks: 13/13 passed.
+- Live MongoDB teacher creation verified after transaction fix.
+- CSRF restoration verified through edit, create and logout operations after browser refresh.
+- Login rate-limit enforcement observed.
 - Frontend production build: Passed.
 - Git diff validation: Passed.
 
-Phase 5 business modules remain intentionally unimplemented.
+Known limitations and deferred verification:
+
+- Academic-year activation and enrollment transition safety require further integration verification.
+- Login rate limiting permits five requests per client IP within a 15-minute window, including successful requests.
+- The rate limiter uses an in-memory store; production improvements are deferred.
+- Mandatory password-change behavior should be reconfirmed after the CSRF fix during final integration testing.
+- Stale-session rejection specifically after password changes requires targeted manual verification.
+
+Milestone 5.1 is complete within its verified implementation scope. Students, Enrollments, Attendance, Fees, Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
 
 ## Completed Work
 
@@ -55,7 +101,10 @@ Phase 5 business modules remain intentionally unimplemented.
 - [x] REST API endpoint plan drafted.
 - [x] UI screen inventory prepared.
 - [x] Architecture and database decisions recorded (`D-01`–`D-22`).
-- [x] Documentation audit and design refinements applied (`D-23`–`D-37` accepted; `D-38`–`D-42` remain pending).
+- [x] Documentation audit and design refinements applied (`D-23`–`D-37`, `D-43`, and `D-44` accepted).
+- [x] Finalized D-38 academic-year activation behavior during Milestone 5.1.
+- [x] Finalized D-39 pagination and filtering contracts during Milestone 5.1.
+- [ ] Finalize remaining milestone-specific decisions (`D-40`–`D-42`) during their respective implementations.
 - [x] Initial cross-document review of design documents completed.
 - [ ] Confirm academic submission requirements with project guide.
 
@@ -173,46 +222,135 @@ Phase 5 business modules remain intentionally unimplemented.
 - [x] Completed all 14 manual browser verification checks.
 - [x] Completed initial visual design review.
 
-##### Remaining Integration Verification
+##### Follow-up Integration Verification (Milestone 5.1)
 
-- [ ] Verify Teacher login and role-specific workspace using a Teacher account during Phase 5.
-- [ ] Manually verify password changes and mandatory password-change enforcement using a disposable development account.
-- [ ] Manually verify stale-session rejection after password changes.
+- [x] Verified Teacher login and role-specific workspace using a disposable Teacher account.
+- [x] Verified mandatory password-change enforcement.
+- [x] Verified successful Teacher password changes.
+- [x] Verified administrator-controlled Teacher password reset.
+- [x] Verified Teacher deactivation, reactivation and session revocation.
+- [x] Verified Teacher access restrictions for Admin management pages.
+- [x] Verified CSRF token restoration after browser refresh.
+- [x] Verified protected write operations and logout after browser refresh.
+- [x] Verified login rate-limit enforcement.
+- [ ] Verify stale-session rejection specifically after password changes.
+- [ ] Reconfirm mandatory password-change behavior after the CSRF restoration fix during final integration testing.
 
-Milestone 4.4 is complete for the current implementation scope. Remaining account-specific integration checks will be performed when the Teacher module is available.
+Milestone 4.4 is complete. Account-specific integration verification was substantially completed during Milestone 5.1, with remaining targeted checks deferred to final integration testing.
+
+### Phase 5 — Core School Management Modules
+
+#### Milestone 5.1 — Teachers and Academics
+
+##### Implementation
+
+- [x] Implemented Teacher and ClassGroup Mongoose models.
+- [x] Implemented Teacher registration and profile management.
+- [x] Implemented Teacher search, filtering and pagination.
+- [x] Implemented Teacher deactivation and reactivation.
+- [x] Implemented administrator-controlled Teacher password reset.
+- [x] Implemented academic-year listing, creation and explicit activation.
+- [x] Implemented class-group management with optional sections.
+- [x] Implemented designated Teacher assignment and removal.
+- [x] Implemented Admin Teachers and Academics workspaces.
+- [x] Implemented Teacher Assigned Classes workspace.
+- [x] Enforced trusted school context, authorization, CSRF and input validation.
+- [x] Preserved transaction atomicity and session revocation.
+- [x] Finalized D-38 and D-39.
+- [x] Resolved MongoDB transaction concurrency conflict (error 117).
+- [x] Implemented sanitized unexpected database error responses.
+- [x] Resolved CSRF token restoration failure after browser refresh.
+
+##### Automated Verification
+
+- [x] Focused transaction and error-handler regression tests passed (4/4).
+- [x] Complete backend automated test suite passed (57/57).
+- [x] Complete frontend automated test suite passed (10/10).
+- [x] Frontend production build passed.
+- [x] Git diff validation passed.
+
+##### Core Manual Verification
+
+- [x] Verified administrator login.
+- [x] Verified Teacher registration with a temporary password.
+- [x] Verified class-group creation with a section.
+- [x] Verified class-group creation without a section.
+- [x] Verified assignment of one Teacher to multiple class groups.
+- [x] Verified Teacher login.
+- [x] Verified mandatory password-change process.
+- [x] Verified Teacher access limited to assigned classes.
+- [x] Verified Teacher restrictions on Admin management pages.
+- [x] Verified Teacher deactivation, reactivation and session revocation.
+
+##### Final Manual Verification
+
+- [x] Verified Teacher information editing.
+- [x] Verified duplicate email prevention.
+- [x] Verified duplicate employee ID prevention.
+- [x] Verified Teacher search and status filters.
+- [x] Verified administrator-controlled password reset.
+- [x] Verified duplicate class prevention.
+- [x] Verified class-group editing.
+- [x] Verified class Teacher removal and replacement.
+- [x] Verified academic-year creation.
+- [x] Verified database persistence.
+- [x] Verified Teacher editing after browser refresh.
+- [x] Verified record creation after browser refresh.
+- [x] Verified logout after browser refresh.
+
+Milestone 5.1 is complete. All 23 recorded manual verification checks passed.
+
+#### Milestone 5.2 — Students and Enrollments
+
+Status: Not started.
+
+#### Milestone 5.3 — Attendance Management
+
+Status: Not started.
+
+#### Milestone 5.4 — Fee Management
+
+Status: Not started.
+
+#### Milestone 5.5 — Dashboards, Reports and Settings
+
+Status: Not started.
+
 
 ## Current Technical Implementation
 
 | Component | Status |
 | --- | --- |
-| React frontend | Responsive application shell, reusable design system, routing and authentication integration implemented |
-| Express backend | Application foundation, health/readiness endpoints, authentication APIs and reusable authorization middleware implemented |
+| React frontend | Responsive application shell, reusable design system, routing, authentication and business module workspaces implemented |
+| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher and Academics APIs implemented |
 | MongoDB connection | Mongoose connection module and live Atlas readiness verified |
 | Identity | School, AcademicYear and User models, password utilities and transactional bootstrap implemented |
-| Authentication | Backend and frontend authentication, session management, CSRF and role-based authorization implemented |
+| Authentication | Session management, CSRF restoration, role-based authorization, password management and session revocation implemented |
 | Student module | Not started |
-| Teacher module | Not started |
-| Academics module | Not started |
+| Enrollment module | Not started |
+| Teacher module | Implemented and manually verified |
+| Academics module | Implemented; core workflows verified, academic-year activation integration verification deferred |
 | Attendance module | Not started |
 | Fees module | Not started |
-| Dashboards | Admin and Teacher application shells implemented; business statistics pending Phase 5 |
+| Dashboards | Admin and Teacher application shells implemented; business statistics pending |
 | Reports | Not started |
 | School settings | Not started |
-| Testing | 51/51 backend tests, 6/6 frontend tests, 9/9 backend manual checks and 14/14 frontend manual checks passed |
-| Deployment | Not started |                                                                                                                                               |
+| Testing | 57/57 backend tests, 10/10 frontend tests, 9/9 Phase 4 API checks, 14/14 Phase 4 browser checks and 23/23 Milestone 5.1 manual checks passed |
+| Deployment | Not started |                                                                                                                         |
 
 
 ## Next Tasks
-
-1. Commit Milestone 4.4 and merge the authentication branch into main.
-2. Begin Phase 5 — Core School Management Modules.
-3. Implement Teachers and Academics modules.
-4. Implement Students and Enrollments modules.
-5. Implement Attendance management.
-6. Implement Fee management.
-7. Implement real dashboard statistics, reports and school settings.
-8. Resolve remaining milestone-specific design decisions before their respective implementations.
-9. Complete integration testing, deployment and academic project documentation.
+1. Finalize Milestone 5.1 documentation and version-control checkpoint.
+2. Begin Milestone 5.2 — Students and Enrollments.
+3. Implement permanent Student records and academic-year-based enrollments.
+4. Implement student enrollment, transfer and status-management workflows.
+5. Implement Milestone 5.3 — Attendance Management.
+6. Implement Milestone 5.4 — Fee Management.
+7. Implement Milestone 5.5 — Dashboards, Reports and School Settings.
+8. Finalize remaining milestone-specific design decisions (`D-40`–`D-42`) before their respective implementations.
+9. Complete remaining authentication and academic-year integration verification.
+10. Complete Phase 6 — Integration and Testing.
+11. Complete Phase 7 — Deployment and Academic Project Documentation.
 
 ## Development Notes
 
@@ -236,3 +374,12 @@ Milestone 4.4 is complete for the current implementation scope. Remaining accoun
 - Display genuine backend data instead of fabricated dashboard statistics.
 - Implement business modules end-to-end with validation, authorization, frontend integration and automated tests.
 - Preserve backward compatibility and avoid unnecessary architectural rewrites.
+- Execute database operations sharing the same MongoDB transaction session sequentially; never use parallel operations such as Promise.all within the same transaction session.
+- Preserve transaction atomicity and ensure session cleanup on both success and failure.
+- Return sanitized unexpected database errors to clients while retaining safe server-side diagnostics.
+- Use centralized CSRF token acquisition and restoration for all protected write operations.
+- Keep CSRF tokens in application memory and preserve session-bound token rotation.
+- Do not blindly retry failed state-changing requests.
+- Preserve authentication rate limiting and review its production suitability before commercial deployment.
+- Add focused regression tests whenever a reproducible defect is identified and resolved.
+- Verify critical database transactions against the live development environment using fictional records before closing their respective milestones.

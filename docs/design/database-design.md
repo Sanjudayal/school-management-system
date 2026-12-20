@@ -233,6 +233,9 @@ The following operations must run inside MongoDB sessions/transactions (supporte
 2. **Teacher deactivation:** Atomically set `Teachers.employmentStatus = 'inactive'`, set `Users.isActive = false`, and clear `ClassGroups.classTeacherId` **only** on class groups matching the school's `activeAcademicYearId` (plus revoke active sessions in the session store).
 3. **Student transfer:** Atomically set the prior `StudentEnrollments` record to `status: 'transferred'` and insert the new `active` `StudentEnrollments` record.
 4. **Fee payment recording:** Atomically verify `amountPaid <= outstandingBalance`, insert `FeePayments`, and decrement `FeeRecords.outstandingBalance` (updating `FeeRecords.status` accordingly).
+5. **Teacher editing:** Atomically update the linked `Users` and `Teachers` documents when both account and profile fields change.
+6. **Teacher password reset:** Atomically update the password hash, temporary-password flag and `authVersion` on the linked user.
+7. **Academic-year activation:** Atomically clear the prior active year, activate the target year, and update `Schools.activeAcademicYearId`.
 
 ## 5. Data Integrity Rules
 

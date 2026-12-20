@@ -10,6 +10,7 @@ const apiClient = axios.create({
 });
 
 let csrfToken = null;
+let csrfTokenRequest = null;
 
 export function getCsrfToken() {
   return csrfToken;
@@ -19,10 +20,30 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' ? token : null;
 }
 
-apiClient.interceptors.request.use((config) => {
+export async function ensureCsrfToken() {
+  if (csrfToken) return csrfToken;
+  if (!csrfTokenRequest) {
+    const request = apiClient.get('/auth/csrf-token').then((response) => {
+      const token = response.data?.data?.csrfToken;
+      if (typeof token !== 'string' || token.length === 0) {
+        throw new Error('The authentication service did not return a CSRF token.');
+      }
+      setCsrfToken(token);
+      return token;
+    });
+    let pendingRequest;
+    pendingRequest = request.finally(() => {
+      if (csrfTokenRequest === pendingRequest) csrfTokenRequest = null;
+    });
+    csrfTokenRequest = pendingRequest;
+  }
+  return csrfTokenRequest;
+}
+
+apiClient.interceptors.request.use(async (config) => {
   const stateChangingMethods = new Set(['post', 'put', 'patch', 'delete']);
-  if (stateChangingMethods.has((config.method || '').toLowerCase()) && csrfToken) {
-    config.headers['X-CSRF-Token'] = csrfToken;
+  if (stateChangingMethods.has((config.method || '').toLowerCase())) {
+    config.headers['X-CSRF-Token'] = await ensureCsrfToken();
   }
   return config;
 });

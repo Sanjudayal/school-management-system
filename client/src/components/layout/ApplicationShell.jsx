@@ -27,8 +27,8 @@ import Modal from '../ui/Modal.jsx';
 const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard },
   { label: 'Students', to: '/admin/students', icon: GraduationCap, disabled: true },
-  { label: 'Teachers', to: '/admin/teachers', icon: UserCog, disabled: true },
-  { label: 'Academics', to: '/admin/academics', icon: CalendarCheck, disabled: true },
+  { label: 'Teachers', to: '/admin/teachers', icon: UserCog },
+  { label: 'Academics', to: '/admin/academics', icon: CalendarCheck },
   { label: 'Attendance', to: '/admin/attendance', icon: ClipboardCheck, disabled: true },
   { label: 'Fees', to: '/admin/fees', icon: CircleDollarSign, disabled: true },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3, disabled: true },
@@ -37,7 +37,7 @@ const adminNav = [
 
 const teacherNav = [
   { label: 'Overview', to: '/teacher', icon: LayoutDashboard },
-  { label: 'Assigned classes', to: '/teacher/classes', icon: Users, disabled: true },
+  { label: 'Assigned classes', to: '/teacher/classes', icon: Users },
   { label: 'Attendance', to: '/teacher/attendance', icon: ClipboardCheck, disabled: true },
 ];
 

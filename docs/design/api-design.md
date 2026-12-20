@@ -183,8 +183,27 @@ Do not expose stack traces or sensitive internal information in production respo
 - Never trust `schoolId` or `role` values supplied by the client, and never expose `passwordHash` or Admin-only student PII to unauthorized roles.
 
 ## 13. Pagination
+Milestone 5.1 list endpoints use `page` and `limit`. The default limit is `20` and the maximum is `100`. Responses use:
 
-List endpoints should support pagination using a consistent convention (`page` and `limit`). Exact pagination metadata fields and default/max limits will be finalized under `D-39`.
+```json
+{
+  "items": [],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+```
+
+Teacher search supports name, email, employee ID, qualification and phone. The `status` filter accepts `active` or `inactive`. Class-group search supports grade and section; `academicYearId` is optional and defaults to the active academic year.
+
+Teacher creation payload fields are `name`, `email`, `employeeId`, `qualification`, `phone`, `joiningDate`, `temporaryPassword`, and `confirmTemporaryPassword`. Teacher updates whitelist profile and account fields only. Status updates accept `{ "status": "active" | "inactive" }`. Password resets accept the temporary password and confirmation.
+
+Academic-year creation accepts `name`, `startDate`, and `endDate`. Activation has no request body and atomically updates the year state and `Schools.activeAcademicYearId`; it does not promote or migrate students.
+
+Class-group creation accepts `academicYearId`, `gradeName`, optional `section`, and optional `classTeacherId`. Updates accept only `gradeName` and `section`. Assignment updates accept `{ "classTeacherId": "<id>" | null }`.
 
 ## 14. Implementation Note
 
