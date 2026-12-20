@@ -1,13 +1,7 @@
-import apiClient, { setCsrfToken } from '../../services/apiClient.js';
+import apiClient, { ensureCsrfToken, setCsrfToken } from '../../services/apiClient.js';
 
 export async function getCsrfToken() {
-  const response = await apiClient.get('/auth/csrf-token');
-  const token = response.data?.data?.csrfToken;
-  if (typeof token !== 'string') {
-    throw new Error('The authentication service did not return a CSRF token.');
-  }
-  setCsrfToken(token);
-  return token;
+  return ensureCsrfToken();
 }
 
 export async function login(email, password) {

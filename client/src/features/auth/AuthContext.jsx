@@ -13,6 +13,11 @@ export function AuthProvider({ children }) {
     setInitializationError('');
     try {
       const currentUser = await authApi.getCurrentUser();
+      if (currentUser) {
+        await authApi.getCsrfToken();
+      } else {
+        setCsrfToken(null);
+      }
       setUser(currentUser);
       return currentUser;
     } catch (error) {
@@ -21,6 +26,7 @@ export function AuthProvider({ children }) {
         setCsrfToken(null);
         return null;
       }
+      setCsrfToken(null);
       setInitializationError(error.response?.data?.message || 'Unable to restore authentication.');
       setUser(null);
       return null;

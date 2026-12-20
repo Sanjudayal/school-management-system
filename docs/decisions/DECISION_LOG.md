@@ -342,16 +342,23 @@ Use the synchronizer-token pattern for all state-changing API requests:
 The following items are intentionally deferred until their respective implementation milestones and must be finalized before implementing the affected features.
 
 ## D-38 — Academic Year Transition and Enrollment Rollover Rules
+**Status:** Accepted
 
-**Status:** Proposed
-
-Finalize exact rules for activating a new academic year (`PATCH /api/academic-years/:id/activate`), including how existing `active` enrollments from the prior academic year are closed or marked `completed` and whether unpaid fee records remain open for collection.
+- Activation is an explicit Admin operation.
+- A school may have one active academic year; activation updates both `AcademicYears.isActive` and `Schools.activeAcademicYearId` atomically.
+- Historical academic years and their associated records remain preserved.
+- Activation performs no student promotion, enrollment rollover, attendance migration or fee migration.
+- The target year must belong to the trusted school and have a valid start/end date. Student and enrollment transition safety remains a prerequisite for future enrollment workflows and is not bypassed by this milestone.
+  - There is no automatic transition data to migrate in this milestone.
 
 ## D-39 — Detailed API Payloads, Filters, and Pagination Contracts
+**Status:** Accepted
 
-**Status:** Proposed
-
-Finalize per-endpoint request/response schemas, query filters, sorting options, and exact pagination metadata structure before implementing each feature module.
+- Milestone 5.1 list endpoints use `page` and `limit`, defaulting to page `1` and limit `20`, with a maximum limit of `100`.
+- Paginated responses include `items`, `pagination.page`, `pagination.limit`, `pagination.total`, and `pagination.totalPages`.
+- Teacher filtering accepts `search` and `employmentStatus` (`status` query parameter) and uses stable employee/status ordering.
+- Class-group filtering accepts `academicYearId` and `search`; when omitted, operational views default to the school's active academic year.
+- Admin and Teacher list responses are scoped by role and school context; Teacher class-group data is limited to authorized assigned groups.
 
 ## D-40 — Fee Record Adjustment and Payment Reversal Policies
 

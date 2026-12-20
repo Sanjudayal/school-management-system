@@ -207,3 +207,10 @@ Create wireframes or screen layouts before implementing complex screens. Keep sh
 - Provide loading, error, empty, disabled and confirmation states for every interactive screen.
 - Dashboard statistics must come from backend APIs. Do not fabricate counts, charts or activity feeds before those APIs exist.
 - Preserve separate Admin and Teacher navigation groups and do not expose unsupported MVP modules.
+
+## 13. Milestone 5.1 Implemented Screens
+
+- Admin Teachers: searchable paginated teacher table, add/edit/detail dialogs, activate/deactivate confirmation and temporary-password reset.
+- Admin Academics: academic-year creation and explicit activation, active-year indicator, class-group filtering, add/edit forms and teacher assignment/removal.
+- Teacher Assigned Classes: read-only server-scoped list of the authenticated teacher's assigned class groups.
+- Temporary passwords are never persisted in browser storage or shown in list/table output.
