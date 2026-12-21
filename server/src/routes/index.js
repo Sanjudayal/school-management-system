@@ -4,6 +4,7 @@ import healthRoutes from '../modules/health/health.routes.js';
 import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createTeacherRouter } from '../modules/teachers/teacher.routes.js';
 import { createAcademicsRouter } from '../modules/academics/academics.routes.js';
+import { createEnrollmentsRouter, createStudentsRouter } from '../modules/students/students.routes.js';
 
 /**
  * Creates the root /api router, accepting optional dependencies for isolated testing.
@@ -34,6 +35,20 @@ export function createApiRouter({
   router.use(
     '/',
     createAcademicsRouter({
+      UserModel,
+      SchoolModel,
+    })
+  );
+  router.use(
+    '/students',
+    createStudentsRouter({
+      UserModel,
+      SchoolModel,
+    })
+  );
+  router.use(
+    '/enrollments',
+    createEnrollmentsRouter({
       UserModel,
       SchoolModel,
     })

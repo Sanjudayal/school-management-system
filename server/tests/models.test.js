@@ -5,6 +5,8 @@ import { School } from '../src/modules/schools/school.model.js';
 import { User } from '../src/modules/users/user.model.js';
 import { Teacher } from '../src/modules/teachers/teacher.model.js';
 import { ClassGroup } from '../src/modules/academics/classGroup.model.js';
+import { Student } from '../src/modules/students/student.model.js';
+import { StudentEnrollment } from '../src/modules/students/studentEnrollment.model.js';
 
 describe('School, AcademicYear, and User models', () => {
   it('applies school defaults and validates the IANA timezone', async () => {
@@ -110,5 +112,61 @@ describe('School, AcademicYear, and User models', () => {
       { schoolId: 1, academicYearId: 1, gradeNameNormalized: 1, sectionNormalized: 1 },
       expect.objectContaining({ unique: true }),
     ]);
+  });
+
+  it('validates student identities and declares school-scoped admission uniqueness', async () => {
+    const student = new Student({
+      schoolId: new mongoose.Types.ObjectId(),
+      admissionNumber: ' adm-101 ',
+      name: 'Test Student',
+      dateOfBirth: new Date('2015-04-01T00:00:00.000Z'),
+      gender: 'female',
+    });
+
+    expect(student.admissionNumber).toBe('ADM-101');
+    expect(student.isActive).toBe(true);
+    await expect(student.validate()).resolves.toBeUndefined();
+    expect(Student.schema.indexes()).toContainEqual([
+      { schoolId: 1, admissionNumber: 1 },
+      expect.objectContaining({ unique: true }),
+    ]);
+    expect(student.lifecycleVersion).toBe(0);
+  });
+
+  it('keeps legacy enrollments valid and declares active uniqueness plus closure reasons', async () => {
+    const historical = new StudentEnrollment({
+      schoolId: new mongoose.Types.ObjectId(),
+      studentId: new mongoose.Types.ObjectId(),
+      classGroupId: new mongoose.Types.ObjectId(),
+      academicYearId: new mongoose.Types.ObjectId(),
+      status: 'completed',
+    });
+    expect(historical.closureReason).toBeNull();
+    await expect(historical.validate()).resolves.toBeUndefined();
+
+    historical.closureReason = 'student_deactivation';
+    await expect(historical.validate()).resolves.toBeUndefined();
+    historical.closureReason = 'unknown_reason';
+    await expect(historical.validate()).rejects.toHaveProperty('errors.closureReason');
+
+    const indexes = StudentEnrollment.schema.indexes();
+    expect(indexes).toContainEqual([
+      { schoolId: 1, studentId: 1 },
+      expect.objectContaining({
+        unique: true,
+        partialFilterExpression: { status: 'active' },
+        name: 'unique_active_enrollment_per_student',
+      }),
+    ]);
+    expect(indexes).toContainEqual([
+      { schoolId: 1, classGroupId: 1, status: 1 },
+      expect.any(Object),
+    ]);
+  });
+
+  it('defaults the school enrollment coordination version for legacy schools', async () => {
+    const school = new School({ name: 'Existing School' });
+    expect(school.enrollmentLifecycleVersion).toBe(0);
+    await expect(school.validate()).resolves.toBeUndefined();
   });
 });

@@ -48,6 +48,12 @@ const schoolSchema = new mongoose.Schema(
       ref: 'AcademicYear',
       default: null,
     },
+    enrollmentLifecycleVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );

@@ -63,7 +63,7 @@ Copy the command output into the local `server/.env`; do not commit or share it.
 | POST   | /api/academic-years              | Create a new academic year                                 |
 | PATCH  | /api/academic-years/:id/activate | Activate an academic year (sets `activeAcademicYearId`)    |
 
-By default, list and dashboard queries scope to the school's `activeAcademicYearId` unless an explicit `academicYearId` filter is provided for historical records. Exact academic-year rollover/enrollment transition rules on activation remain pending (`D-38`).
+By default, list and dashboard queries scope to the school's `activeAcademicYearId` unless an explicit `academicYearId` filter is provided for historical records. Activating a different year returns `409` while active enrollments remain in the outgoing year; administrators must explicitly close those enrollments first. Activation does not promote, migrate or close records (`D-38`).
 
 ## 4. Student APIs (Admin-Only)
 
@@ -76,6 +76,14 @@ By default, list and dashboard queries scope to the school's `activeAcademicYear
 | PATCH  | /api/students/:id/status | Activate/deactivate (archive) student   |
 
 Student management endpoints expose full student PII (guardian contacts, address, date of birth) and are restricted to Admin. Teachers view only minimal student roster fields through their assigned class-group/enrollment endpoints (`D-33`).
+
+Student list filtering supports `search`, `status=active|inactive`, `classGroupId`, `academicYearId`, `page`, and `limit`. Student creation accepts `{ admissionNumber, name, dateOfBirth, gender, phone?, address?, guardianName?, guardianPhone?, classGroupId?, enrollmentDate? }`; supplying `classGroupId` creates the permanent Student and initial active Enrollment atomically in the active academic year. Updates whitelist the same permanent identity fields except enrollment fields. Status updates accept `{ status: 'active' | 'inactive' }`. Deactivation closes the active enrollment as `completed` with `closureReason: 'student_deactivation'`; reactivation is account-only and does not restore historical enrollment.
+
+Student information updates use `PUT /api/students/:id` as listed in the endpoint contract; `PATCH /api/students/:id/status` is a distinct status operation. There is no general student `PATCH` endpoint.
+
+Enrollment operations use `GET /api/enrollments`, `POST /api/enrollments`, `PATCH /api/enrollments/:id/status`, and `POST /api/enrollments/transfer`. Enrollment creation accepts `{ studentId, classGroupId, enrollmentDate? }`; the Student must be active and the class must belong to the School's current active academic year. Status updates accept `{ status: 'completed', closureReason: 'academic_completion' | 'manual_closure' }`; transfers must use the dedicated atomic endpoint. Transfer accepts `{ studentId, expectedCurrentEnrollmentId, destinationClassGroupId, enrollmentDate? }`, and closes the expected active enrollment with `closureReason: 'class_transfer'` before creating the destination active enrollment. If the expected ID no longer matches, the API returns `409` and requires refreshing student details. Student deactivation, enrollment mutations and year activation take shared transactional School/Student version writes; these counters are internal and do not replace the unique active-enrollment index.
+
+The active-enrollment index declaration is `{ schoolId: 1, studentId: 1 }`, unique with `partialFilterExpression: { status: 'active' }`, named `unique_active_enrollment_per_student`. Server startup awaits index creation before listening. Operators can inspect it in Atlas Data Explorer under the `studentenrollments` collection's **Indexes** tab.
 
 ## 5. Teacher APIs (Admin-Only)
 
@@ -103,6 +111,8 @@ Student management endpoints expose full student PII (guardian contacts, address
 | PATCH  | /api/enrollments/:id/status         | Update enrollment status (Admin-only)                          |
 
 For `GET /api/class-groups/:id` and `GET /api/enrollments`, Teacher responses must project only minimal student fields (`studentId`, `admissionNumber`, `name`, `gender`, `class`, `section`, `enrollmentStatus`).
+
+`PUT /api/class-groups/:id` cannot change `academicYearId`; it returns `409` if any enrollment references that class group, preserving historical grade/section identity. Identity updates coordinate transactionally with enrollment creation.
 
 ## 7. Attendance APIs
 
