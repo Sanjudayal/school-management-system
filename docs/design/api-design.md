@@ -118,14 +118,19 @@ For `GET /api/class-groups/:id` and `GET /api/enrollments`, Teacher responses mu
 
 | Method | Endpoint            | Purpose                      |
 | ------ | ------------------- | ---------------------------- |
-| GET    | /api/attendance     | Retrieve attendance          |
-| POST   | /api/attendance     | Record attendance            |
+| GET    | /api/attendance     | Retrieve a class/date register |
+| GET    | /api/attendance/history | Retrieve filtered attendance history |
+| POST   | /api/attendance/bulk | Atomically submit a complete register |
 | PUT    | /api/attendance/:id | Correct an attendance record |
 
 - **Role scoping:** Admin can view and manage attendance across all class groups within the school; Teachers can view and manage attendance only for their assigned class groups (`D-33`).
 - **Date validation:** `attendanceDate` must be a valid `YYYY-MM-DD` string and must not be in the future relative to `Schools.timezone` (`D-31`).
 - **Duplicate prevention:** Duplicate daily attendance for the same enrollment and date is prevented.
-- **Pending rules:** Exact bulk class-attendance submission semantics and correction/edit-window rules are deferred to `D-41`.
+- **D-41 contract:** `GET /api/attendance?classGroupId=<id>&attendanceDate=YYYY-MM-DD` returns the class roster, existing records, unmarked state, counts and revisions. A record already stored for the same school, permanent student and date but attached to a previous enrollment is shown in the destination roster with its status as read-only; only records for students in the authorized destination roster are considered. `attendanceDate` may be omitted to use the school's local current date.
+- Register `counts.total` and status counts describe all visible rows; `counts.writable` and `counts.readOnly` distinguish rows that can be submitted from historical or already-recorded rows. Bulk submission includes only writable entries. The backend independently derives that complete writable roster, excluding a student whose date record belongs to a previous enrollment.
+- **Bulk submission:** `POST /api/attendance/bulk` accepts `{ classGroupId, attendanceDate, entries }`; every entry requires `studentEnrollmentId`, `status`, and `expectedRevision`. Every eligible writable student must be included. The operation is atomic.
+- **Corrections:** `PUT /api/attendance/:id` accepts `{ status, expectedRevision }` and rejects stale revisions with `409`.
+- **History:** `GET /api/attendance/history?classGroupId=<id>&attendanceDate=<optional>&studentEnrollmentId=<optional>` returns preserved historical records. Future aggregate reports must count stored attendance records once, not count read-only register projections as additional attendance.
 
 ## 8. Fee APIs (Admin-Only)
 

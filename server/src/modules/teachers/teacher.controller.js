@@ -269,6 +269,14 @@ export function createTeacherController({
       try {
         let updated;
         await session.withTransaction(async () => {
+          const School = mongoose.model('School');
+          const school = await School.findOneAndUpdate(
+            { _id: req.auth.schoolId },
+            { $inc: { enrollmentLifecycleVersion: 1 } },
+            { new: true, session }
+          );
+          if (!school) throw new AppError(404, 'School not found');
+
           const teacher = await TeacherModel.findOne({
             _id: req.params.id,
             schoolId: req.auth.schoolId,

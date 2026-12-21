@@ -443,19 +443,37 @@ export function createAcademicsController({
     async updateClassTeacher(req, res) {
       if (!objectIdSchema.safeParse(req.params.id).success) throw new AppError(400, 'Invalid class group ID');
       const value = parse(classTeacherSchema, req.body);
-      const item = await ClassGroupModel.findOne({ _id: req.params.id, schoolId: req.auth.schoolId });
-      if (!item) throw new AppError(404, 'Class group not found');
-      if (value.classTeacherId) {
-        const teacher = await TeacherModel.findOne({
-          _id: value.classTeacherId,
-          schoolId: req.auth.schoolId,
-          employmentStatus: 'active',
-        }).lean();
-        if (!teacher) throw new AppError(400, 'Class teacher must be an active teacher from this school');
+      const session = await startSession();
+      try {
+        let item;
+        await session.withTransaction(async () => {
+          const school = await SchoolModel.findOneAndUpdate(
+            { _id: req.auth.schoolId },
+            { $inc: { enrollmentLifecycleVersion: 1 } },
+            { new: true, session }
+          );
+          if (!school) throw new AppError(404, 'School not found');
+
+          item = await ClassGroupModel.findOne({
+            _id: req.params.id,
+            schoolId: req.auth.schoolId,
+          }).session(session);
+          if (!item) throw new AppError(404, 'Class group not found');
+          if (value.classTeacherId) {
+            const teacher = await TeacherModel.findOne({
+              _id: value.classTeacherId,
+              schoolId: req.auth.schoolId,
+              employmentStatus: 'active',
+            }).session(session);
+            if (!teacher) throw new AppError(400, 'Class teacher must be an active teacher from this school');
+          }
+          item.classTeacherId = value.classTeacherId;
+          await item.save({ session });
+        });
+        res.json({ success: true, message: value.classTeacherId ? 'Class teacher assigned' : 'Class teacher removed', data: { classGroup: item } });
+      } finally {
+        await session.endSession();
       }
-      item.classTeacherId = value.classTeacherId;
-      await item.save();
-      res.json({ success: true, message: value.classTeacherId ? 'Class teacher assigned' : 'Class teacher removed', data: { classGroup: item } });
     },
   };
 }
