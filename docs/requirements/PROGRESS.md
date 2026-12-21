@@ -12,13 +12,15 @@ Phases 1, 2, 3 and 4 are complete.
 
 Milestone 5.1 — Teachers and Academics: Completed.
 
-Upcoming: Milestone 5.2 — Students and Enrollments.
+Milestone 5.2 — Students and Enrollments: Completed and approved for MVP closure; 18/18 post-correction manual checks passed. Real replica-set concurrency verification is deferred to Phase 6.
+
+Milestone 5.3 — Attendance Management: Next; implementation not started.
 
 ## Overall Status
 
 Phases 1, 2, 3 and 4 are complete.
 
-Requirements and refined system design baseline are complete (`D-01`–`D-37`, `D-43`, and `D-44` accepted; milestone-specific decisions `D-38`–`D-42` remain pending).
+Requirements and refined system design baseline are complete (`D-01`–`D-39`, `D-43`, `D-44`, and `D-47` accepted; `D-40`–`D-42` remain proposed).
 
 The application now has a working MERN foundation, MongoDB Atlas integration, identity models, secure session-based authentication, CSRF protection, role-based authorization and frontend authentication integration.
 
@@ -70,13 +72,50 @@ Verification results:
 
 Known limitations and deferred verification:
 
-- Academic-year activation and enrollment transition safety require further integration verification.
+- Academic-year activation blocking and unchanged active-year state were verified in Milestone 5.2; successful year transition and real concurrency testing remain deferred to Phase 6.
 - Login rate limiting permits five requests per client IP within a 15-minute window, including successful requests.
 - The rate limiter uses an in-memory store; production improvements are deferred.
 - Mandatory password-change behavior should be reconfirmed after the CSRF fix during final integration testing.
 - Stale-session rejection specifically after password changes requires targeted manual verification.
 
-Milestone 5.1 is complete within its verified implementation scope. Students, Enrollments, Attendance, Fees, Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
+Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance, Fees, Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
+
+### Milestone 5.2 — Students and Enrollments
+
+Implementation status:
+
+- Added permanent `Student` and `StudentEnrollment` Mongoose models with school-scoped uniqueness and query indexes.
+- Added Admin student list/create/detail/update/status APIs with strict Zod validation and trusted school context.
+- Added enrollment creation, status, history, transfer and roster APIs.
+- Transfers are transaction-backed and preserve the prior enrollment record with `transferred` status.
+- Student deactivation transactionally closes an active enrollment as `completed`; reactivation does not restore it.
+- Teacher roster access is restricted to assigned classes and exposes only the approved minimum fields.
+- Added the Admin Students workspace and Teacher Assigned Classes roster integration.
+- Academic-year activation is transactionally coordinated with enrollment mutations and rejected with `409` if outgoing-year active enrollments remain.
+- Transfers require the displayed `expectedCurrentEnrollmentId`; stale transfers return `409` rather than switching to a newly-current enrollment after a retry.
+- Enrollment closures record optional reasons; generic `completed` does not imply academic completion.
+- Class-group grade/section identity cannot be renamed once enrollment history references it; edits share the School coordination write.
+- Relevant mutations coordinate through `School.enrollmentLifecycleVersion` and, where applicable, `Student.lifecycleVersion`, following School → Student → Enrollment write order.
+- Enrollment creation and transfer validate the active academic year inside the transaction; transaction retries revalidate persisted state.
+- Closure reasons distinguish `class_transfer`, `student_deactivation`, `academic_completion` and `manual_closure`; legacy missing reasons remain unknown.
+
+Verification:
+
+- Initial live manual verification: 30/30 passed before concurrency corrections.
+- Post-correction live manual verification: 18/18 passed (21 December 2026), as reported by the developer.
+- Complete backend automated suite: 80/80 passed across 12 test files.
+- Complete frontend automated suite: 14/14 passed across 4 test files.
+- Frontend production build: Passed.
+- `git diff --check`: Passed.
+- Automated transaction tests use isolated mocks. Real simultaneous replica-set concurrency and rollback verification remain pending; the sequential stale-transfer check does not prove simultaneous transaction safety.
+- The server awaits creation of the declared active-enrollment index before opening its HTTP listener. Atlas index inspection steps are documented in `docs/design/database-design.md`. The developer verified successful startup and the required unique partial index in Atlas.
+
+Remaining verification:
+
+- Phase 6: Verify simultaneous enrollment/deactivation, enrollment/year activation and competing transfers, plus real transaction rollback, using a disposable local or separately authorized test replica set with fictional records.
+- Phase 6: Verify successful academic-year transition using a disposable dataset.
+- Before commercial deployment: Evaluate performance and contention from shared School writes.
+- Attendance and reporting must treat `completed` as closed to new attendance while retaining historical records, and must use `closureReason` rather than infer academic completion.
 
 ## Completed Work
 
@@ -302,11 +341,34 @@ Milestone 5.1 is complete. All 23 recorded manual verification checks passed.
 
 #### Milestone 5.2 — Students and Enrollments
 
-Status: Not started.
+Status: Completed and approved for MVP closure. Real replica-set concurrency verification deferred to Phase 6.
+
+##### Post-correction Manual Verification
+
+- [x] Backend startup after index initialization.
+- [x] Required partial unique enrollment index verified in Atlas.
+- [x] Student registration with enrollment.
+- [x] Successful class transfer.
+- [x] Transfer closure reason.
+- [x] Student deactivation.
+- [x] Deactivation closure reason.
+- [x] Inactive student enrollment rejection (manual workflow; backend rejection covered by automated tests).
+- [x] Reactivation and new enrollment.
+- [x] Explicit enrollment closure.
+- [x] Historical enrollment preservation.
+- [x] Unsafe academic-year activation rejected.
+- [x] Active academic year remains unchanged.
+- [x] Historical class identity edit rejected.
+- [x] Designated Teacher assignment still works.
+- [x] Protected enrollment operation after refresh.
+- [x] Stale transfer rejected with conflict feedback.
+- [x] Exactly one active enrollment after stale transfer test.
+
+All 18 checks reported passed. Backend 80/80 and frontend 14/14 automated tests, production build and diff validation passed as reported by Copilot. Initial 30/30 manual results remain historical.
 
 #### Milestone 5.3 — Attendance Management
 
-Status: Not started.
+Status: Next milestone; not started.
 
 #### Milestone 5.4 — Fee Management
 
@@ -322,35 +384,31 @@ Status: Not started.
 | Component | Status |
 | --- | --- |
 | React frontend | Responsive application shell, reusable design system, routing, authentication and business module workspaces implemented |
-| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher and Academics APIs implemented |
+| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher, Academics, Student and Enrollment APIs implemented |
 | MongoDB connection | Mongoose connection module and live Atlas readiness verified |
 | Identity | School, AcademicYear and User models, password utilities and transactional bootstrap implemented |
 | Authentication | Session management, CSRF restoration, role-based authorization, password management and session revocation implemented |
-| Student module | Not started |
-| Enrollment module | Not started |
+| Student module | Implemented; lifecycle coordination covered by isolated automated tests and manual workflow verification |
+| Enrollment module | Implemented; partial unique index initialized at startup and verified in Atlas; manual regression passed; real replica-set concurrency verification deferred to Phase 6 |
 | Teacher module | Implemented and manually verified |
-| Academics module | Implemented; core workflows verified, academic-year activation integration verification deferred |
+| Academics module | Implemented; core workflows and unsafe activation rejection verified; successful year transition deferred to Phase 6 |
 | Attendance module | Not started |
 | Fees module | Not started |
 | Dashboards | Admin and Teacher application shells implemented; business statistics pending |
 | Reports | Not started |
 | School settings | Not started |
-| Testing | 57/57 backend tests, 10/10 frontend tests, 9/9 Phase 4 API checks, 14/14 Phase 4 browser checks and 23/23 Milestone 5.1 manual checks passed |
+| Testing | 80/80 backend tests, 14/14 frontend tests, frontend build and diff check passed; 30/30 pre-correction and 18/18 post-correction manual checks reported passed by developer |
 | Deployment | Not started |                                                                                                                         |
 
 
 ## Next Tasks
-1. Finalize Milestone 5.1 documentation and version-control checkpoint.
-2. Begin Milestone 5.2 — Students and Enrollments.
-3. Implement permanent Student records and academic-year-based enrollments.
-4. Implement student enrollment, transfer and status-management workflows.
-5. Implement Milestone 5.3 — Attendance Management.
-6. Implement Milestone 5.4 — Fee Management.
-7. Implement Milestone 5.5 — Dashboards, Reports and School Settings.
-8. Finalize remaining milestone-specific design decisions (`D-40`–`D-42`) before their respective implementations.
-9. Complete remaining authentication and academic-year integration verification.
-10. Complete Phase 6 — Integration and Testing.
-11. Complete Phase 7 — Deployment and Academic Project Documentation.
+1. Review, commit and merge Milestone 5.2; create the Attendance feature branch.
+2. Finalize D-41 and implement Milestone 5.3 — Attendance Management.
+3. Finalize D-40 and implement Milestone 5.4 — Fee Management.
+4. Implement Milestone 5.5 — Dashboards, Reports and School Settings.
+5. Finalize D-42 during the relevant implementation/integration work.
+6. Complete Phase 6 — Integration and Testing, including deferred authentication checks, successful academic-year transition, real replica-set concurrency and rollback verification.
+7. Complete Phase 7 — Deployment and Academic Project Documentation.
 
 ## Development Notes
 
@@ -382,4 +440,5 @@ Status: Not started.
 - Do not blindly retry failed state-changing requests.
 - Preserve authentication rate limiting and review its production suitability before commercial deployment.
 - Add focused regression tests whenever a reproducible defect is identified and resolved.
-- Verify critical database transactions against the live development environment using fictional records before closing their respective milestones.
+- Verify critical database transactions using fictional records in an authorized development or isolated test environment. Explicitly document any deferred verification and complete it before production readiness is claimed.
+- Preserve Copilot usage for repository-dependent implementation and testing; use ChatGPT and manual Git review for routine documentation updates.

@@ -23,6 +23,7 @@ Proposed fields:
 - `email`
 - `timezone` (IANA timezone string, default `'Asia/Kolkata'`)
 - `activeAcademicYearId` (ref: `AcademicYears`, nullable only during initial bootstrap transaction)
+- `enrollmentLifecycleVersion` (non-negative integer coordination version, default `0`)
 - `timestamps`
 
 ### 2.2 AcademicYears
@@ -90,6 +91,7 @@ Proposed fields:
 - `guardianName`
 - `guardianPhone`
 - `isActive` (boolean, supports soft deactivation/archiving)
+- `lifecycleVersion` (non-negative integer coordination version, default `0`)
 - `timestamps`
 
 A student's current class placement must not be stored as a permanent property of the student record. Historical student records must never be permanently deleted.
@@ -112,6 +114,8 @@ Proposed fields:
 
 Each class group may have zero or one designated class teacher. A teacher may be assigned to multiple class groups. Sectionless classes use `section: null` and `sectionNormalized: null`.
 
+Once an enrollment references a class group, its grade and section identity cannot be renamed; create a new class group instead. Class-group identity updates take the shared School lifecycle write and check enrollment history in the same transaction, so they cannot race enrollment creation and rewrite historical labels.
+
 ### 2.7 StudentEnrollments
 
 Connects a permanent student record to a class group for an academic year.
@@ -125,9 +129,12 @@ Proposed fields:
 - `academicYearId` (ref: `AcademicYears`, required)
 - `enrollmentDate`
 - `status`: `'active' | 'completed' | 'transferred'`
+- `closureReason`: optional `'class_transfer' | 'student_deactivation' | 'academic_completion' | 'manual_closure'`; `null` for active enrollments and legacy closures without a recorded reason
 - `timestamps`
 
 A student may have multiple historical enrollments across academic years or transfers, but at most one `active` enrollment per school at any time. Transfers must atomically mark the previous enrollment `transferred` and create a new `active` enrollment (never mutate `classGroupId` in place).
+
+Deactivation closes an active enrollment as `completed` with `closureReason: 'student_deactivation'` while preserving its identity and class-group reference. Transfers set `closureReason: 'class_transfer'`. Explicit closure records either `academic_completion` or `manual_closure`; reports must not infer academic completion from status alone. Existing records without `closureReason` remain valid and are not backfilled. Reactivation changes only `Students.isActive` and never restores an old enrollment.
 
 ### 2.8 Attendances
 
@@ -236,6 +243,18 @@ The following operations must run inside MongoDB sessions/transactions (supporte
 5. **Teacher editing:** Atomically update the linked `Users` and `Teachers` documents when both account and profile fields change.
 6. **Teacher password reset:** Atomically update the password hash, temporary-password flag and `authVersion` on the linked user.
 7. **Academic-year activation:** Atomically clear the prior active year, activate the target year, and update `Schools.activeAcademicYearId`.
+
+Student enrollment lifecycle transactions use a fixed write order: increment the trusted School's `enrollmentLifecycleVersion`, then conditionally increment the Student's `lifecycleVersion` (where applicable), then read/write StudentEnrollments. Academic-year activation and class-group identity updates take the same School write first. These shared writes serialize enrollment creation, transfers, explicit closure, student status changes, class-group identity changes and academic-year activation; retried transaction callbacks re-read the School pointer and Student active state. A Student lifecycle counter missing from an older record is created by `$inc`, so no migration is required.
+
+The application awaits `StudentEnrollment.createIndexes()` after connecting to MongoDB and before opening the HTTP listener. Startup therefore fails rather than serving enrollment writes if the declared unique index cannot be created (including duplicate active rows that must be resolved through an approved data-cleanup process).
+
+### Atlas Index Verification
+
+In MongoDB Atlas, open **Data Explorer → Browse Collections → the development database → `studentenrollments` → Indexes**. Verify an index named `unique_active_enrollment_per_student` with key order `{ schoolId: 1, studentId: 1 }`, `unique: true`, and partial filter `{ status: 'active' }`. Also verify the query indexes on `{ schoolId: 1, classGroupId: 1, status: 1 }` and `{ schoolId: 1, studentId: 1, academicYearId: 1 }`. Do not drop or modify indexes during inspection.
+
+The unique index enforces one active enrollment per school/student; transactional School/Student writes additionally protect Student active-state and academic-year transition invariants. Isolated tests verify the schema declaration and mocked transaction ordering, not a live replica-set race.
+
+Academic-year activation is blocked with HTTP `409` if active enrollments remain in the outgoing year. Administrators must close them explicitly; no enrollments are automatically completed, migrated or promoted.
 
 ## 5. Data Integrity Rules
 

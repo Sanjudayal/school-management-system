@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase, sanitizeDatabaseError } from './config/database.js';
 import { env } from './config/env.js';
 import { createMongoSessionStore } from './config/session.js';
+import { StudentEnrollment } from './modules/students/studentEnrollment.model.js';
 
 let server;
 let isShuttingDown = false;
@@ -14,6 +15,7 @@ async function startServer() {
 
   try {
     await connectDatabase(env.MONGODB_URI);
+    await StudentEnrollment.createIndexes();
     console.log('MongoDB connection established.');
     const sessionStore = createMongoSessionStore();
     const app = createApp({ sessionStore });

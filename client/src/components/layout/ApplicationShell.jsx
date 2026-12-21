@@ -26,7 +26,7 @@ import Modal from '../ui/Modal.jsx';
 
 const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard },
-  { label: 'Students', to: '/admin/students', icon: GraduationCap, disabled: true },
+  { label: 'Students', to: '/admin/students', icon: GraduationCap },
   { label: 'Teachers', to: '/admin/teachers', icon: UserCog },
   { label: 'Academics', to: '/admin/academics', icon: CalendarCheck },
   { label: 'Attendance', to: '/admin/attendance', icon: ClipboardCheck, disabled: true },

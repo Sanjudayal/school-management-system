@@ -5,6 +5,7 @@ import { School } from '../schools/school.model.js';
 import { Teacher } from '../teachers/teacher.model.js';
 import { AcademicYear } from './academicYear.model.js';
 import { ClassGroup } from './classGroup.model.js';
+import { StudentEnrollment } from '../students/studentEnrollment.model.js';
 
 const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid resource ID');
 
@@ -49,15 +50,26 @@ export function createAcademicsController({
   ClassGroupModel = ClassGroup,
   TeacherModel = Teacher,
   SchoolModel = School,
+  StudentEnrollmentModel = StudentEnrollment,
+  startSession = () => mongoose.startSession(),
 } = {}) {
-  async function validateConflict(schoolId, academicYearId, gradeNameNormalized, sectionNormalized, excludeId = null) {
+  async function validateConflict(
+    schoolId,
+    academicYearId,
+    gradeNameNormalized,
+    sectionNormalized,
+    excludeId = null,
+    session = null
+  ) {
     const filter = {
       schoolId,
       academicYearId,
       gradeNameNormalized,
       ...(excludeId ? { _id: { $ne: excludeId } } : {}),
     };
-    const existing = await ClassGroupModel.find(filter).select('sectionNormalized').lean();
+    const conflictQuery = ClassGroupModel.find(filter).select('sectionNormalized');
+    if (session) conflictQuery.session(session);
+    const existing = await conflictQuery.lean();
     if (sectionNormalized === null && existing.some((item) => item.sectionNormalized !== null)) {
       throw new AppError(409, 'A sectionless class conflicts with existing sectioned classes for this grade');
     }
@@ -100,7 +112,7 @@ export function createAcademicsController({
       }).lean();
       if (duplicate) throw new AppError(409, 'Academic year name already exists');
 
-      const session = await mongoose.startSession();
+      const session = await startSession();
       try {
         let created;
         await session.withTransaction(async () => {
@@ -133,10 +145,17 @@ export function createAcademicsController({
 
     async activateAcademicYear(req, res) {
       if (!objectIdSchema.safeParse(req.params.id).success) throw new AppError(400, 'Invalid academic year ID');
-      const session = await mongoose.startSession();
+      const session = await startSession();
       try {
         let activated;
         await session.withTransaction(async () => {
+          const school = await SchoolModel.findOneAndUpdate(
+            { _id: req.auth.schoolId },
+            { $inc: { enrollmentLifecycleVersion: 1 } },
+            { new: true, session }
+          );
+          if (!school) throw new AppError(404, 'School not found');
+
           const target = await AcademicYearModel.findOne({
             _id: req.params.id,
             schoolId: req.auth.schoolId,
@@ -144,6 +163,49 @@ export function createAcademicsController({
           if (!target) throw new AppError(404, 'Academic year not found');
           if (!(target.endDate > target.startDate)) {
             throw new AppError(400, 'Cannot activate an academic year with invalid dates');
+          }
+
+          const activeEnrollments = await StudentEnrollmentModel.find({
+            schoolId: req.auth.schoolId,
+            status: 'active',
+          }).select('classGroupId academicYearId').session(session);
+          for (const enrollment of activeEnrollments) {
+            const classGroup = await ClassGroupModel.findOne({
+              _id: enrollment.classGroupId,
+              schoolId: req.auth.schoolId,
+            }).select('academicYearId').session(session);
+            if (
+              !classGroup ||
+              String(classGroup.academicYearId) !== String(enrollment.academicYearId)
+            ) {
+              throw new AppError(409, 'Cannot activate academic year while active enrollments are inconsistent');
+            }
+          }
+
+          if (
+            school.activeAcademicYearId &&
+            String(school.activeAcademicYearId) !== String(target._id)
+          ) {
+            const outgoingEnrollments = activeEnrollments.filter(
+              (enrollment) =>
+                String(enrollment.academicYearId) === String(school.activeAcademicYearId)
+            );
+            if (outgoingEnrollments.length > 0) {
+              throw new AppError(
+                409,
+                `Cannot activate this academic year while ${outgoingEnrollments.length} active enrollment(s) remain in the current year. Close them explicitly first.`
+              );
+            }
+
+            const unexpectedEnrollments = activeEnrollments.filter(
+              (enrollment) =>
+                String(enrollment.academicYearId) !== String(school.activeAcademicYearId)
+            );
+            if (unexpectedEnrollments.length > 0) {
+              throw new AppError(409, 'Cannot activate this academic year while active enrollments exist outside the current year');
+            }
+          } else if (!school.activeAcademicYearId && activeEnrollments.length > 0) {
+            throw new AppError(409, 'Cannot activate an academic year while active enrollments exist without a current year');
           }
 
           await AcademicYearModel.updateMany(
@@ -324,21 +386,58 @@ export function createAcademicsController({
     async updateClassGroup(req, res) {
       if (!objectIdSchema.safeParse(req.params.id).success) throw new AppError(400, 'Invalid class group ID');
       const value = parse(classUpdateSchema, req.body);
-      const item = await ClassGroupModel.findOne({ _id: req.params.id, schoolId: req.auth.schoolId });
-      if (!item) throw new AppError(404, 'Class group not found');
-      const gradeName = value.gradeName ? normalizeText(value.gradeName) : item.gradeName;
-      const gradeNameNormalized = normalizeGrade(gradeName);
-      const section = Object.prototype.hasOwnProperty.call(value, 'section')
-        ? (value.section?.trim() ? normalizeText(value.section).toUpperCase() : null)
-        : item.section;
-      const sectionNormalized = section ? section.toLowerCase() : null;
-      await validateConflict(req.auth.schoolId, item.academicYearId, gradeNameNormalized, sectionNormalized, item._id);
-      item.gradeName = gradeName;
-      item.gradeNameNormalized = gradeNameNormalized;
-      item.section = section;
-      item.sectionNormalized = sectionNormalized;
-      await item.save();
-      res.json({ success: true, message: 'Class group updated', data: { classGroup: item } });
+      const session = await startSession();
+      try {
+        let item;
+        await session.withTransaction(async () => {
+          const school = await SchoolModel.findOneAndUpdate(
+            { _id: req.auth.schoolId },
+            { $inc: { enrollmentLifecycleVersion: 1 } },
+            { new: true, session }
+          );
+          if (!school) throw new AppError(404, 'School not found');
+
+          item = await ClassGroupModel.findOne({
+            _id: req.params.id,
+            schoolId: req.auth.schoolId,
+          }).session(session);
+          if (!item) throw new AppError(404, 'Class group not found');
+
+          const existingEnrollment = await StudentEnrollmentModel.findOne({
+            schoolId: req.auth.schoolId,
+            classGroupId: item._id,
+          }).select('_id').session(session);
+          if (existingEnrollment) {
+            throw new AppError(
+              409,
+              'This class group has enrollment history and its grade or section cannot be changed'
+            );
+          }
+
+          const gradeName = value.gradeName ? normalizeText(value.gradeName) : item.gradeName;
+          const gradeNameNormalized = normalizeGrade(gradeName);
+          const section = Object.prototype.hasOwnProperty.call(value, 'section')
+            ? (value.section?.trim() ? normalizeText(value.section).toUpperCase() : null)
+            : item.section;
+          const sectionNormalized = section ? section.toLowerCase() : null;
+          await validateConflict(
+            req.auth.schoolId,
+            item.academicYearId,
+            gradeNameNormalized,
+            sectionNormalized,
+            item._id,
+            session
+          );
+          item.gradeName = gradeName;
+          item.gradeNameNormalized = gradeNameNormalized;
+          item.section = section;
+          item.sectionNormalized = sectionNormalized;
+          await item.save({ session });
+        });
+        res.json({ success: true, message: 'Class group updated', data: { classGroup: item } });
+      } finally {
+        await session.endSession();
+      }
     },
 
     async updateClassTeacher(req, res) {

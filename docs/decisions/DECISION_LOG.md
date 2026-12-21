@@ -337,10 +337,6 @@ Use the synchronizer-token pattern for all state-changing API requests:
 - Send `Cache-Control: no-store` on authentication responses. The health and readiness endpoints remain unaffected.
 - Apply rate limits to login and CSRF-token issuance.
 
-## Pending Decisions (Proposed)
-
-The following items are intentionally deferred until their respective implementation milestones and must be finalized before implementing the affected features.
-
 ## D-38 — Academic Year Transition and Enrollment Rollover Rules
 **Status:** Accepted
 
@@ -348,8 +344,10 @@ The following items are intentionally deferred until their respective implementa
 - A school may have one active academic year; activation updates both `AcademicYears.isActive` and `Schools.activeAcademicYearId` atomically.
 - Historical academic years and their associated records remain preserved.
 - Activation performs no student promotion, enrollment rollover, attendance migration or fee migration.
+- Activation of a different year is blocked with `409 Conflict` while active enrollments remain in the outgoing year. Administrators must explicitly close those enrollments first; no bulk closure or rollover is performed.
+- Activation and enrollment lifecycle transactions coordinate by incrementing `Schools.enrollmentLifecycleVersion` first. Retried operations revalidate the active-year pointer.
 - The target year must belong to the trusted school and have a valid start/end date. Student and enrollment transition safety remains a prerequisite for future enrollment workflows and is not bypassed by this milestone.
-  - There is no automatic transition data to migrate in this milestone.
+  - There is no automatic transition data to migrate in this milestone. Activating the already-active year remains idempotent.
 
 ## D-39 — Detailed API Payloads, Filters, and Pagination Contracts
 **Status:** Accepted
@@ -359,6 +357,10 @@ The following items are intentionally deferred until their respective implementa
 - Teacher filtering accepts `search` and `employmentStatus` (`status` query parameter) and uses stable employee/status ordering.
 - Class-group filtering accepts `academicYearId` and `search`; when omitted, operational views default to the school's active academic year.
 - Admin and Teacher list responses are scoped by role and school context; Teacher class-group data is limited to authorized assigned groups.
+
+## Pending Decisions (Proposed)
+
+The following items are intentionally deferred until their respective implementation milestones and must be finalized before implementing the affected features.
 
 ## D-40 — Fee Record Adjustment and Payment Reversal Policies
 
@@ -407,6 +409,21 @@ Add a non-negative integer `Users.authVersion`, defaulting to `0`, and store the
 **Status:** Accepted
 
 Use React Context for the authentication state and React Router for application routing. Restore identity with `GET /api/auth/me`; keep the CSRF synchronizer token only in application memory and obtain it before login and protected state-changing requests. Never use browser storage for passwords, session identifiers or authentication tokens.
+
+## D-47 — Student and Enrollment Lifecycle
+
+**Status:** Accepted
+
+- Student identity is permanent and soft-archived with `isActive`; admission number is normalized and unique per school.
+- Student and School documents use defaulted non-negative lifecycle version counters. Enrollment mutations use transactional increments in the common write order School → Student → Enrollment; this serializes deactivation with enrollment creation and year activation with enrollment operations. Missing counters on older records are created on the first update.
+- Student enrollment status is one of `active`, `completed`, or `transferred`.
+- Deactivating a student atomically closes the active enrollment as `completed` with closure reason `student_deactivation`; reactivation does not restore an old enrollment automatically.
+- Enrollment transfers atomically close the expected current enrollment as `transferred` with closure reason `class_transfer` and create a new active enrollment in the same active academic year. A stale expected enrollment ID receives `409` rather than transferring a newly-current enrollment after a transaction retry.
+- Optional `closureReason` values are `class_transfer`, `student_deactivation`, `academic_completion`, and `manual_closure`. Existing records without a reason remain valid; no historical reasons are fabricated. Generic `completed` status alone does not assert academic completion.
+- Cross-academic-year transfer is rejected. Readmission or a later-year enrollment is an explicit new enrollment workflow.
+- Enrollment creation and transfer require class groups in the current active academic year. Academic-year activation performs no promotion or enrollment rollover and preserves historical records.
+- A class group's grade/section identity cannot be changed after enrollment history references it. Updates coordinate with enrollment mutations through the shared School write and return `409` when history exists.
+- The server creates the declared partial unique active-enrollment index before opening its HTTP listener; a failure blocks startup rather than allowing unsafe writes.
 
 Use a shared responsive application shell for Admin and Teacher workspaces, role-specific navigation groups, reusable UI primitives, and honest placeholder states for modules without backend APIs. Frontend route guards improve navigation and UX but remain advisory; all authorization and school data isolation remain enforced by the backend.
 
