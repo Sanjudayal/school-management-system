@@ -8,6 +8,8 @@ import { ClassGroup } from '../src/modules/academics/classGroup.model.js';
 import { Student } from '../src/modules/students/student.model.js';
 import { StudentEnrollment } from '../src/modules/students/studentEnrollment.model.js';
 import { Attendance } from '../src/modules/attendance/attendance.model.js';
+import { FeeRecord } from '../src/modules/fees/feeRecord.model.js';
+import { FeePayment } from '../src/modules/fees/feePayment.model.js';
 
 describe('School, AcademicYear, and User models', () => {
   it('applies school defaults and validates the IANA timezone', async () => {
@@ -193,6 +195,56 @@ describe('School, AcademicYear, and User models', () => {
     expect(Attendance.schema.indexes()).toContainEqual([
       { schoolId: 1, studentId: 1, attendanceDate: 1 },
       expect.objectContaining({ unique: true, name: 'unique_attendance_per_student_date' }),
+    ]);
+  });
+
+  it('validates fee and payment integer paise fields and unique financial indexes', async () => {
+    const fee = new FeeRecord({
+      schoolId: new mongoose.Types.ObjectId(),
+      studentEnrollmentId: new mongoose.Types.ObjectId(),
+      studentId: new mongoose.Types.ObjectId(),
+      academicYearId: new mongoose.Types.ObjectId(),
+      feeType: 'tuition',
+      billingReference: 'APRIL-2026',
+      totalAmount: 150000,
+      outstandingBalance: 50000,
+      effectiveDate: '2026-04-01',
+      dueDate: '2026-04-15',
+      createdBy: new mongoose.Types.ObjectId(),
+    });
+    await expect(fee.validate()).resolves.toBeUndefined();
+    fee.outstandingBalance = 150001;
+    await expect(fee.validate()).rejects.toBeDefined();
+
+    const payment = new FeePayment({
+      schoolId: new mongoose.Types.ObjectId(),
+      feeRecordId: new mongoose.Types.ObjectId(),
+      amountPaid: 50000,
+      paymentDate: '2026-04-10',
+      paymentMethod: 'upi',
+      receiptNumber: 'FEE-2026-000001',
+      idempotencyKey: 'payment-request-123',
+      recordedBy: new mongoose.Types.ObjectId(),
+    });
+    await expect(payment.validate()).resolves.toBeUndefined();
+    payment.amountPaid = -1;
+    await expect(payment.validate()).rejects.toHaveProperty('errors.amountPaid');
+
+    expect(FeePayment.schema.indexes()).toContainEqual([
+      { schoolId: 1, receiptNumber: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_receipt_per_school' }),
+    ]);
+    expect(FeePayment.schema.indexes()).toContainEqual([
+      { schoolId: 1, idempotencyKey: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_fee_payment_idempotency_per_school' }),
+    ]);
+    expect(FeeRecord.schema.indexes()).toContainEqual([
+      { schoolId: 1, studentEnrollmentId: 1, feeType: 1, billingReference: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_fee_identity_per_billing_reference' }),
+    ]);
+    expect(FeeRecord.schema.indexes()).toContainEqual([
+      { schoolId: 1, studentEnrollmentId: 1, feeType: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_blank_reference_fee_per_type' }),
     ]);
   });
 });
