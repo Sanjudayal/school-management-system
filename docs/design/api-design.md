@@ -141,6 +141,7 @@ For `GET /api/class-groups/:id` and `GET /api/enrollments`, Teacher responses mu
 | GET    | /api/fee-records/:id          | Get fee record                                              |
 | POST   | /api/fee-records/:id/payments | Record payment transaction (updates `outstandingBalance`)   |
 | GET    | /api/fee-records/:id/payments | Get payment history                                         |
+| POST   | /api/fee-records/:id/payments/:paymentId/reverse | Reverse a recorded payment |
 
 Payment recording runs inside a MongoDB transaction to update `FeeRecords.outstandingBalance` atomically and enforce unique `{ schoolId, receiptNumber }`. Fee adjustment/waiver and payment reversal/voiding policies remain pending (`D-40`).
 

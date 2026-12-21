@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AttendancePage from './AttendancePage.jsx';
 import { listClassGroups } from '../academics/academicsApi.js';
 import { getAttendanceRegister, submitAttendanceRegister } from './attendanceApi.js';
@@ -30,7 +30,13 @@ const register = {
 describe('AttendancePage critical workflows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T00:00:00.000Z'));
     listClassGroups.mockResolvedValue({ items: [{ _id: 'class-1', gradeName: '5', section: null }] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('loads a register and supports Mark All Present without marking absent', async () => {

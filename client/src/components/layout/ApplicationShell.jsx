@@ -30,7 +30,7 @@ const adminNav = [
   { label: 'Teachers', to: '/admin/teachers', icon: UserCog },
   { label: 'Academics', to: '/admin/academics', icon: CalendarCheck },
   { label: 'Attendance', to: '/admin/attendance', icon: ClipboardCheck },
-  { label: 'Fees', to: '/admin/fees', icon: CircleDollarSign, disabled: true },
+  { label: 'Fees', to: '/admin/fees', icon: CircleDollarSign },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3, disabled: true },
   { label: 'Settings', to: '/admin/settings', icon: Settings, disabled: true },
 ];

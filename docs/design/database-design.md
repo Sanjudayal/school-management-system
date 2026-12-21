@@ -172,7 +172,7 @@ Proposed fields:
 - `totalAmount` (integer `paise`, > 0)
 - `outstandingBalance` (integer `paise`, >= 0)
 - `dueDate`
-- `status` (exact enum values and adjustment/waiver rules pending `D-40`)
+- `status` (`unpaid`, `partially_paid`, `paid`; derived from total and outstanding amounts)
 - `timestamps`
 
 ### 2.10 FeePayments

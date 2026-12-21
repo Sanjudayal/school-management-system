@@ -364,9 +364,20 @@ The following items are intentionally deferred until their respective implementa
 
 ## D-40 — Fee Record Adjustment and Payment Reversal Policies
 
-**Status:** Proposed
+**Status:** Accepted — Milestone 5.4
 
-Finalize allowed `FeeRecords.status` enum values and transitions, fee editing/waiver rules, and whether erroneous `FeePayments` are reversed via compensating/void records rather than deletion before implementing the fees module.
+- Store all `FeeRecord` and `FeePayment` monetary values as non-negative safe-integer paise. The configured upper bound is 100,000,000 paise (INR 10,00,000) per value.
+- `FeeRecord` represents an obligation. `FeePayment` represents one append-only payment transaction.
+- Allowed payment statuses are `unpaid`, `partially_paid`, and `paid`. Status is derived from authoritative `totalAmount` and `outstandingBalance`; it is not client-supplied.
+- Overdue is derived separately from the school-local current date, `dueDate`, and a positive outstanding balance.
+- Full and partial payments are supported. Zero, negative, and excessive payments are rejected.
+- A fee identity is `(schoolId, studentEnrollmentId, feeType, billingReference)` when a billing reference is supplied. The database applies a partial unique index for referenced fees, so recurring obligations remain possible when each period has a distinct reference. Fees without a billing reference use a separate partial unique index on `(schoolId, studentEnrollmentId, feeType)` and the create API also rejects duplicates before insertion. This permits repeated fees only when they have distinct non-null billing references.
+- Fee creation requires an active student, active enrollment, and active academic year; historical obligations remain associated with the original enrollment and remain collectible after transfer, closure, deactivation, or year transition.
+- Payment history is permanent. Incorrect payments are corrected by explicit reversal rather than deletion or overwriting.
+- A reversal requires a reason, actor, and timestamp. Reversal restores the outstanding balance, recalculates status, and does not initiate or imply an automated bank refund.
+- Already reversed payments cannot be reversed again. Reversal and payment operations are coordinated by MongoDB transactions and conditional updates.
+- Payment requests support a stable per-school `idempotencyKey`; reuse with identical fee and payment details returns the existing payment, while reuse with different details returns `409`.
+- Receipt numbers use an atomic school/year counter and the format `FEE-YYYY-NNNNNN`; the database additionally enforces uniqueness by `(schoolId, receiptNumber)`.
 
 ## D-41 — Attendance Correction Rules and Bulk Submission Semantics
 
