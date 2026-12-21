@@ -370,9 +370,16 @@ Finalize allowed `FeeRecords.status` enum values and transitions, fee editing/wa
 
 ## D-41 — Attendance Correction Rules and Bulk Submission Semantics
 
-**Status:** Proposed
+**Status:** Accepted
 
-Finalize bulk class-attendance submission semantics (upsert vs. reject-existing, partial vs. atomic batch), edit time windows for teachers, and Admin override/audit expectations before implementing the attendance module.
+- Attendance stores one status per eligible student and date (`present`, `absent`, `late`, `leave`); no record means unmarked.
+- `StudentEnrollment` is the attendance identity reference. A server-derived `studentId` duplicate guard prevents two daily records for the same permanent student across transfers.
+- Bulk class attendance submission is atomic and requires an explicit status for every eligible active-enrollment student; unmarked is not converted to absent.
+- Existing records may be corrected by Admin or the currently assigned Teacher within the active academic year and only for active eligible enrollments.
+- Historical class/academic-year registers remain readable and are read-only in the MVP.
+- Attendance creation preserves `markedBy` and timestamps. Corrections preserve creation metadata and update `modifiedBy`, `modifiedAt`, and a lightweight integer `revision`.
+- Corrections require `expectedRevision`; stale writes return `409` and require an explicit refresh.
+- Attendance records are never permanently deleted. Same-day transfers preserve the prior enrollment record and block a second permanent-student record for the same date.
 
 ## D-42 — Automated Testing and Database Backup Procedures
 

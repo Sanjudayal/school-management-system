@@ -7,6 +7,7 @@ import { Teacher } from '../src/modules/teachers/teacher.model.js';
 import { ClassGroup } from '../src/modules/academics/classGroup.model.js';
 import { Student } from '../src/modules/students/student.model.js';
 import { StudentEnrollment } from '../src/modules/students/studentEnrollment.model.js';
+import { Attendance } from '../src/modules/attendance/attendance.model.js';
 
 describe('School, AcademicYear, and User models', () => {
   it('applies school defaults and validates the IANA timezone', async () => {
@@ -168,5 +169,30 @@ describe('School, AcademicYear, and User models', () => {
     const school = new School({ name: 'Existing School' });
     expect(school.enrollmentLifecycleVersion).toBe(0);
     await expect(school.validate()).resolves.toBeUndefined();
+  });
+
+  it('validates attendance status and declares duplicate and class-date indexes', async () => {
+    const attendance = new Attendance({
+      schoolId: new mongoose.Types.ObjectId(),
+      studentId: new mongoose.Types.ObjectId(),
+      studentEnrollmentId: new mongoose.Types.ObjectId(),
+      classGroupId: new mongoose.Types.ObjectId(),
+      academicYearId: new mongoose.Types.ObjectId(),
+      attendanceDate: '2026-12-21',
+      status: 'present',
+      markedBy: new mongoose.Types.ObjectId(),
+    });
+    await expect(attendance.validate()).resolves.toBeUndefined();
+    attendance.status = 'unknown';
+    await expect(attendance.validate()).rejects.toHaveProperty('errors.status');
+
+    expect(Attendance.schema.indexes()).toContainEqual([
+      { schoolId: 1, studentEnrollmentId: 1, attendanceDate: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_attendance_per_enrollment_date' }),
+    ]);
+    expect(Attendance.schema.indexes()).toContainEqual([
+      { schoolId: 1, studentId: 1, attendanceDate: 1 },
+      expect.objectContaining({ unique: true, name: 'unique_attendance_per_student_date' }),
+    ]);
   });
 });

@@ -14,13 +14,15 @@ Milestone 5.1 — Teachers and Academics: Completed.
 
 Milestone 5.2 — Students and Enrollments: Completed and approved for MVP closure; 18/18 post-correction manual checks passed. Real replica-set concurrency verification is deferred to Phase 6.
 
-Milestone 5.3 — Attendance Management: Next; implementation not started.
+Milestone 5.3 — Attendance Management: Completed and approved for MVP closure; all seven mandatory final regression checks passed.
+
+Milestone 5.4 — Fee Management: Next; implementation not started.
 
 ## Overall Status
 
 Phases 1, 2, 3 and 4 are complete.
 
-Requirements and refined system design baseline are complete (`D-01`–`D-39`, `D-43`, `D-44`, and `D-47` accepted; `D-40`–`D-42` remain proposed).
+Requirements and refined system design baseline are complete (`D-01`–`D-39`, `D-41`, `D-43`, `D-44`, and `D-47` accepted; `D-40` and `D-42` remain proposed).
 
 The application now has a working MERN foundation, MongoDB Atlas integration, identity models, secure session-based authentication, CSRF protection, role-based authorization and frontend authentication integration.
 
@@ -78,7 +80,7 @@ Known limitations and deferred verification:
 - Mandatory password-change behavior should be reconfirmed after the CSRF fix during final integration testing.
 - Stale-session rejection specifically after password changes requires targeted manual verification.
 
-Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance, Fees, Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
+Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance is complete within its verified MVP scope. Fees, Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
 
 ### Milestone 5.2 — Students and Enrollments
 
@@ -117,6 +119,39 @@ Remaining verification:
 - Before commercial deployment: Evaluate performance and contention from shared School writes.
 - Attendance and reporting must treat `completed` as closed to new attendance while retaining historical records, and must use `closureReason` rather than infer academic completion.
 
+### Milestone 5.3 — Attendance Management
+
+Implementation and final corrections:
+
+- Added Attendance persistence, actor metadata, revision tracking and unique school/enrollment/date and school/student/date indexes; critical indexes initialize before HTTP startup.
+- Implemented `GET /api/attendance`, `GET /api/attendance/history`, `POST /api/attendance/bulk` and `PUT /api/attendance/:id`.
+- Added Admin and Teacher attendance workspaces, class/date selection, explicit status marking, Mark All Present, atomic bulk saves and revision-based corrections.
+- Enforced trusted school context, assigned-class Teacher authorization, CSRF, mandatory password-change restrictions and limited roster fields.
+- Validated school-local calendar dates, academic-year boundaries, enrollment commencement and active student/enrollment eligibility. Historical records remain readable and read-only under the approved lifecycle policy.
+- Bulk submissions revalidate the complete writable roster and expected revisions; stale revisions return `409`.
+- Teacher reassignment and activation/deactivation now increment `School.enrollmentLifecycleVersion` transactionally. Attendance transactions revalidate Teacher employment, assignment and lifecycle eligibility on retries.
+- Corrected historical register retrieval to avoid reconstructing historical rosters from current enrollments.
+- Resolved live same-day transfer defect: `loadRegister` originally queried only by classGroupId while bulk validation checked permanent studentId and date. Retrieval now detects prior-enrollment attendance within the authorized school and destination roster, exposes the status without unrelated metadata and marks the row read-only.
+- Mark All Present, completeness validation and write payloads now operate only on writable rows. Other students can be marked without duplicating or modifying the transferred student's original attendance.
+- Corrected summary totals to cover visible rows consistently, distinguishing writable and read-only counts. All-read-only registers have a dedicated state.
+- Finalized D-41 and updated API and database design contracts.
+
+Verification history:
+
+- Initial implementation: backend 83/83, frontend 17/17.
+- Targeted technical corrections: backend 91/91, frontend 18/18.
+- Initial live manual verification: 31/32 passed; same-day transfer handling failed. Screenshots also revealed inconsistent summary totals.
+- Final correction strengthened query-sensitive backend mocks, consistent student fixtures and retrieval-to-rendering/submission contract coverage; previous mocks and preconstructed frontend rows had masked the defect.
+- Final automated verification reported by Copilot: backend 92/92 across 13 files; frontend 19/19 across 5 files (111/111 combined). Production build and `git diff --check` passed.
+- Final live targeted verification: all seven mandatory checks passed; optional all-read-only register check remains pending.
+- Automated transaction tests use isolated mocks. No real simultaneous replica-set concurrency or rollback verification was performed by Copilot; no live Atlas data or `.env` files were modified by the correction agent.
+
+Remaining verification:
+
+- Phase 6: verify real simultaneous attendance submissions/corrections and races with enrollment transfer, closure, student deactivation, academic-year activation, Teacher reassignment and Teacher deactivation; verify real atomic rollback using fictional disposable data.
+- Optional all-read-only register manual verification remains pending; automated coverage reported.
+- Future aggregate attendance reports must count persisted attendance records without double-counting students displayed across same-day transfer registers.
+
 ## Completed Work
 
 ### Phase 1 — Requirements and Planning
@@ -143,7 +178,8 @@ Remaining verification:
 - [x] Documentation audit and design refinements applied (`D-23`–`D-37`, `D-43`, and `D-44` accepted).
 - [x] Finalized D-38 academic-year activation behavior during Milestone 5.1.
 - [x] Finalized D-39 pagination and filtering contracts during Milestone 5.1.
-- [ ] Finalize remaining milestone-specific decisions (`D-40`–`D-42`) during their respective implementations.
+- [ ] Finalize remaining milestone-specific decisions (`D-40` and `D-42`) during their respective implementations.
+- [x] Finalized D-41 attendance submission and correction policy during Milestone 5.3.
 - [x] Initial cross-document review of design documents completed.
 - [ ] Confirm academic submission requirements with project guide.
 
@@ -368,11 +404,35 @@ All 18 checks reported passed. Backend 80/80 and frontend 14/14 automated tests,
 
 #### Milestone 5.3 — Attendance Management
 
-Status: Next milestone; not started.
+Status: Completed and approved for MVP closure. Real replica-set verification deferred to Phase 6.
+
+##### Initial Manual Verification
+
+- [x] Backend startup, Admin workspace, class selection and school-local default date (4/4).
+- [x] Roster, unmarked state, individual marking, Mark All Present, summary, incomplete register prevention, bulk save and persistence (8/8 at initial verification).
+- [x] Correction, duplicate prevention, future-date restriction, enrollment commencement and unsaved changes protection (5/5).
+- [x] Teacher workspace, assigned-class restriction, submission, correction and privacy (5/5).
+- [x] Stale correction, stale roster, historical preservation, closed enrollment protection and CSRF restoration (5/5).
+- [x] Additional regression checks: Teacher reassignment, Teacher deactivation, new enrollment/stale roster and historical roster accuracy (4/4).
+
+Initial result: 31/32 passed. Same-day transfer failed; summary inconsistency was subsequently identified. Both were corrected and retested below.
+
+##### Final Post-correction Manual Verification
+
+- [x] Original attendance preservation.
+- [x] Destination register rendering with read-only transferred student.
+- [x] Mark All Present affects writable rows only.
+- [x] Successful bulk submission for other eligible students.
+- [x] Persistence and duplicate prevention.
+- [x] Incomplete writable register protection.
+- [x] Summary count accuracy.
+- [ ] Optional all-read-only register manual verification (automated coverage reported).
+
+All seven mandatory final checks passed. The initial failed scenario is resolved; initial results remain historical rather than being rewritten as 32/32. Final automated verification: 92/92 backend and 19/19 frontend; production build and diff check passed.
 
 #### Milestone 5.4 — Fee Management
 
-Status: Not started.
+Status: Next milestone; not started.
 
 #### Milestone 5.5 — Dashboards, Reports and Settings
 
@@ -384,31 +444,30 @@ Status: Not started.
 | Component | Status |
 | --- | --- |
 | React frontend | Responsive application shell, reusable design system, routing, authentication and business module workspaces implemented |
-| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher, Academics, Student and Enrollment APIs implemented |
+| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher, Academics, Student, Enrollment and Attendance APIs implemented |
 | MongoDB connection | Mongoose connection module and live Atlas readiness verified |
 | Identity | School, AcademicYear and User models, password utilities and transactional bootstrap implemented |
 | Authentication | Session management, CSRF restoration, role-based authorization, password management and session revocation implemented |
 | Student module | Implemented; lifecycle coordination covered by isolated automated tests and manual workflow verification |
 | Enrollment module | Implemented; partial unique index initialized at startup and verified in Atlas; manual regression passed; real replica-set concurrency verification deferred to Phase 6 |
-| Teacher module | Implemented and manually verified |
+| Teacher module | Implemented and manually verified; lifecycle coordination extended during Attendance |
 | Academics module | Implemented; core workflows and unsafe activation rejection verified; successful year transition deferred to Phase 6 |
-| Attendance module | Not started |
+| Attendance module | Implemented and approved for MVP closure; atomic bulk saves, revision protection, same-day transfer handling and mandatory manual regression verified; real replica-set tests deferred |
 | Fees module | Not started |
 | Dashboards | Admin and Teacher application shells implemented; business statistics pending |
 | Reports | Not started |
 | School settings | Not started |
-| Testing | 80/80 backend tests, 14/14 frontend tests, frontend build and diff check passed; 30/30 pre-correction and 18/18 post-correction manual checks reported passed by developer |
+| Testing | 92/92 backend and 19/19 frontend tests; build and diff check passed; Attendance initial manual 31/32 and final mandatory regression 7/7 passed; optional check pending |
 | Deployment | Not started |                                                                                                                         |
 
 
 ## Next Tasks
-1. Review, commit and merge Milestone 5.2; create the Attendance feature branch.
-2. Finalize D-41 and implement Milestone 5.3 — Attendance Management.
-3. Finalize D-40 and implement Milestone 5.4 — Fee Management.
-4. Implement Milestone 5.5 — Dashboards, Reports and School Settings.
-5. Finalize D-42 during the relevant implementation/integration work.
-6. Complete Phase 6 — Integration and Testing, including deferred authentication checks, successful academic-year transition, real replica-set concurrency and rollback verification.
-7. Complete Phase 7 — Deployment and Academic Project Documentation.
+1. Review, commit and merge Milestone 5.3; create the Fee Management feature branch.
+2. Finalize D-40 and implement Milestone 5.4 — Fee Management.
+3. Implement Milestone 5.5 — Dashboards, Reports and School Settings; avoid double-counting attendance across transfer registers.
+4. Finalize D-42 during the relevant implementation/integration work.
+5. Complete Phase 6 — Integration and Testing, including deferred authentication checks, successful academic-year transition, real replica-set concurrency and rollback verification for enrollment and attendance, and optional all-read-only register verification if practical.
+6. Complete Phase 7 — Deployment and Academic Project Documentation.
 
 ## Development Notes
 
@@ -442,3 +501,5 @@ Status: Not started.
 - Add focused regression tests whenever a reproducible defect is identified and resolved.
 - Verify critical database transactions using fictional records in an authorized development or isolated test environment. Explicitly document any deferred verification and complete it before production readiness is claimed.
 - Preserve Copilot usage for repository-dependent implementation and testing; use ChatGPT and manual Git review for routine documentation updates.
+- Use consistent server-derived writable-roster rules for attendance retrieval and submission; preserve historical records and permanent-student daily uniqueness.
+- Keep test mocks query-sensitive and fixtures relationally consistent; test actual integration contracts rather than only preconstructed UI states.

@@ -138,20 +138,25 @@ Deactivation closes an active enrollment as `completed` with `closureReason: 'st
 
 ### 2.8 Attendances
 
-Stores daily attendance against a particular student enrollment.
+Stores one daily attendance status against a student enrollment.
 
 Proposed fields:
 
 - `_id`
 - `schoolId` (ref: `Schools`, required)
 - `studentEnrollmentId` (ref: `StudentEnrollments`, required)
+- `studentId` (ref: `Students`, required, server-derived duplicate guard)
 - `classGroupId` (ref: `ClassGroups`, required, derived server-side from `StudentEnrollments.classGroupId`)
+- `academicYearId` (ref: `AcademicYears`, required, derived server-side)
 - `attendanceDate` (validated canonical `'YYYY-MM-DD'` string in `Schools.timezone`)
 - `status`: `'present' | 'absent' | 'late' | 'leave'`
 - `markedBy` (ref: `Users`, required)
+- `modifiedBy` (ref: `Users`, nullable)
+- `modifiedAt` (nullable)
+- `revision` (non-negative integer, initial `0`)
 - `timestamps`
 
-A compound unique constraint prevents duplicate attendance records for the same enrollment and date, and backend validation rejects future dates relative to the school's local calendar.
+A compound unique constraint prevents duplicate attendance records for the same enrollment and date. A second compound unique index on `(schoolId, studentId, attendanceDate)` prevents duplicate daily records across same-day transfers. Register retrieval may project that one stored record as read-only for a later same-day enrollment, but it does not create another attendance record; future aggregate reports must count stored records rather than register projections. Server-side validation derives ownership and relationships; no client-supplied school, student, academic-year or marked-by identity is trusted. Historical records remain present after enrollment closure or transfer and are read-only in the active MVP.
 
 ### 2.9 FeeRecords
 
@@ -217,6 +222,8 @@ Fee obligations and payment transactions must remain separate.
 - `Teachers`: `{ schoolId: 1, userId: 1 }` (unique) and `{ schoolId: 1, employeeId: 1 }` (unique)
 - `Students`: `{ schoolId: 1, admissionNumber: 1 }` (unique)
 - `ClassGroups`: `{ schoolId: 1, academicYearId: 1, gradeNameNormalized: 1, sectionNormalized: 1 }` (standard non-sparse unique index so `sectionNormalized: null` prevents duplicate sectionless classes)
+- `Attendances`: `{ schoolId: 1, studentEnrollmentId: 1, attendanceDate: 1 }` (unique)
+- `Attendances`: `{ schoolId: 1, studentId: 1, attendanceDate: 1 }` (unique)
 - `StudentEnrollments`: `{ schoolId: 1, studentId: 1 }` with `partialFilterExpression: { status: 'active' }` (enforces at most one active enrollment per student per school while permitting historical `completed` and `transferred` enrollments)
 - `Attendances`: `{ schoolId: 1, studentEnrollmentId: 1, attendanceDate: 1 }` (unique)
 - `FeePayments`: `{ schoolId: 1, receiptNumber: 1 }` (unique)
