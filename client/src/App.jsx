@@ -13,6 +13,8 @@ import AssignedClassesPage from './features/academics/AssignedClassesPage.jsx';
 import StudentsPage from './features/students/StudentsPage.jsx';
 import AttendancePage from './features/attendance/AttendancePage.jsx';
 import FeesPage from './features/fees/FeesPage.jsx';
+import ReportsPage from './features/reports/ReportsPage.jsx';
+import SchoolSettingsPage from './features/settings/SchoolSettingsPage.jsx';
 
 export default function App() {
   return (
@@ -38,6 +40,8 @@ export default function App() {
                   <Route path="/admin/students" element={<StudentsPage />} />
                   <Route path="/admin/attendance" element={<AttendancePage />} />
                   <Route path="/admin/fees" element={<FeesPage />} />
+                  <Route path="/admin/reports" element={<ReportsPage role="admin" />} />
+                  <Route path="/admin/settings" element={<SchoolSettingsPage />} />
                   <Route path="/admin/:module" element={<StatusPage type="not-found" />} />
                 </Route>
                 <Route element={<ProtectedRoute roles={['teacher']} />}>

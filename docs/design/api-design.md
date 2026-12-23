@@ -154,6 +154,14 @@ Payment recording runs inside a MongoDB transaction to update `FeeRecords.outsta
 | GET    | /api/reports/attendance | Attendance report (yearly reports aggregate across enrollments) |
 | GET    | /api/reports/fees       | Fee report (Admin-only; yearly reports aggregate across enrollments) |
 
+### Milestone 5.5 contracts
+
+- `GET /api/dashboard/admin` returns the active-academic-year student, teacher, class-group, same-day attendance and active-year fee scope. Historical fee dues remain available in fee reports.
+- `GET /api/dashboard/teacher` returns only the authenticated active teacher's currently assigned classes and same-day attendance progress. It does not expose fee or school-wide private data.
+- `GET /api/reports/attendance` supports `academicYearId`, `fromDate`, `toDate`, `classGroupId`, `status`, `page`, and `limit`. Recorded attendance percentage is `(present + late) / all marked records`; it is `null` when no marked records exist. Totals describe persisted records, not reconstructed historical rosters or read-only same-day cross-enrollment projections.
+- `GET /api/reports/fees` is Admin-only and supports `academicYearId`, `classGroupId`, `search`, `feeType`, `status`, `overdue`, `paymentFromDate`, `paymentToDate`, `page`, and `limit`. Use `academicYearId=all` for all-year historical obligations. Outstanding balances are current persisted obligation balances. Effective collections are currently effective, non-reversed payments attributed to original payment dates.
+- `GET /api/school` and `PATCH /api/school` manage Admin-only school profile fields. Editable fields are `name`, `address`, `phone`, and `email`; `timezone`, school identity, ownership, lifecycle fields and security configuration are protected.
+
 ## 10. Response Structure
 
 Successful response example:

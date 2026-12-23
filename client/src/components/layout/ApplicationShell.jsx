@@ -31,8 +31,8 @@ const adminNav = [
   { label: 'Academics', to: '/admin/academics', icon: CalendarCheck },
   { label: 'Attendance', to: '/admin/attendance', icon: ClipboardCheck },
   { label: 'Fees', to: '/admin/fees', icon: CircleDollarSign },
-  { label: 'Reports', to: '/admin/reports', icon: BarChart3, disabled: true },
-  { label: 'Settings', to: '/admin/settings', icon: Settings, disabled: true },
+  { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
+  { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
 const teacherNav = [

@@ -6,7 +6,9 @@ School Management System — MERN Stack
 
 ## Current Phase
 
-Phase 5 — Core School Management Modules: In progress.
+Phase 5 — Core School Management Modules: All five milestones verified; Milestone 5.5 Git closure pending.
+
+Next phase: Phase 6 — Integration and Testing (not yet started).
 
 Phases 1, 2, 3 and 4 are complete.
 
@@ -18,11 +20,11 @@ Milestone 5.3 — Attendance Management: Completed and approved for MVP closure;
 
 Milestone 5.4 — Fee Management: Completed and approved for MVP closure; 34/34 live manual checks passed.
 
-Milestone 5.5 — Dashboards, Reports and Settings: Next; implementation not started.
+Milestone 5.5 — Dashboards, Reports and Settings: Completed and approved for MVP closure on 23 December 2026; 20/20 final targeted manual checks passed; Git closure pending.
 
 ## Overall Status
 
-Phases 1, 2, 3 and 4 are complete.
+Phases 1, 2, 3 and 4 are complete. All five Phase 5 milestones have passed their final acceptance checks; Git closure remains pending.
 
 Requirements and refined system design baseline are complete (`D-01`–`D-41`, `D-43`, `D-44`, and `D-47` accepted; `D-42` remains proposed).
 
@@ -82,7 +84,7 @@ Known limitations and deferred verification:
 - Mandatory password-change behavior should be reconfirmed after the CSRF fix during final integration testing.
 - Stale-session rejection specifically after password changes requires targeted manual verification.
 
-Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance is complete within its verified MVP scope. Fees are complete within the verified MVP scope. Reports and School Settings remain unimplemented. Dashboard business statistics are pending.
+Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance is complete within its verified MVP scope. Fees are complete within the verified MVP scope. Dashboards, Reports and School Settings are complete within their verified MVP scope.
 
 ### Milestone 5.2 — Students and Enrollments
 
@@ -156,7 +158,7 @@ Remaining verification:
 
 ### Milestone 5.4 — Fee Management
 
-Implemented and approved for MVP closure on 22 December 2026; Git closure pending.
+Implemented and approved for MVP closure on 22 December 2026; subsequent Git closure and transition to the Milestone 5.5 branch reported by the developer.
 
 - Admin-only fee listing, search, filters, pagination, creation, details, payment history and reversal workspace.
 - FeeRecord and FeePayment models; INR integer paise, maximum 100,000,000 paise; full and partial payments, derived payment status and school-local overdue calculation.
@@ -175,6 +177,28 @@ Verification history:
 - Mocked transaction tests establish controller coordination and error behavior, not actual replica-set concurrency or rollback. No live-data changes, migrations or Git operations performed by Copilot.
 
 Remaining verification for Phase 6: actual concurrent payments, reversals and payment-versus-reversal races; real rollback/write conflicts; fee creation racing enrollment lifecycle changes; historical collection after academic-year activation; explicit cross-school, receipt-index and date-validation coverage not fully evidenced by the completion report. Use fictional disposable data. Fee reports must exclude reversed payments from effective collections and preserve historical obligation attribution.
+
+### Milestone 5.5 — Dashboards, Reports and Settings
+
+Implemented and approved for MVP closure on 23 December 2026; Git closure pending.
+
+- Admin and Teacher dashboards with real school-scoped metrics, active academic-year context and authorized Teacher assignments.
+- APIs: GET `/api/dashboard/admin`, GET `/api/dashboard/teacher`, GET `/api/reports/attendance`, GET `/api/reports/fees`, GET/PATCH `/api/school`.
+- Attendance reports support academic year, original class group, inclusive date range, status, reset and pagination where applicable. Class labels preserve original attribution. Persisted events are counted once; unmarked students are not absent. Attendance percentage is (present + late) / all marked records; unavailable when no records exist. Marking progress uses the current eligible roster separately. Historical rosters are not reconstructed.
+- Fee reports support academic year (including `academicYearId=all`), original class, student/admission search, fee type, payment status, overdue, payment dates, reset and pagination where applicable. Current obligation balances and payment-period collections are distinct; reversed payments are excluded, integer-paise aggregate safety checks retained, and totals cover the matching population rather than just the visible page.
+- School settings allow only name, address, phone and email updates. Timezone, identity, ownership, academic-year activation, lifecycle and security fields remain protected. Existing authentication, mandatory password-change, role authorization, trusted school context and CSRF conventions retained.
+
+Correction and verification history:
+
+- Initial automated results: 110/110 backend (15 files), 29/29 frontend (8 files).
+- Targeted technical review found unauthorized Teacher report classes when no class filter was supplied and incorrect same-day cross-enrollment dashboard counting. Copilot reported assignment-scoped queries, permanent-student deduplication, safe integer aggregate checks and all-year fee support. Backend 113/113 (15 files), frontend 36/36 (11 files); a bcrypt timeout on the first backend run cleared on rerun, cause not conclusively established.
+- Initial manual checklist: 31/50 passed, 3 failed, 16 N/A as submitted. Later clarification and screenshots established that date filtering worked, fee payment-date filtering was initially unverified, several required report controls were missing, and Admin active students and today's attendance/progress incorrectly displayed zero despite existing records. Initial results are retained as historical observations, not rewritten as a full pass.
+- Focused correction: Copilot identified a Mongoose enrollment projection omitting `studentId`; restored the field and unique active-student matching. Added missing report controls, request wiring, class labels, reset and pagination support. Preserved existing working financial metrics and School Settings.
+- Final automated verification reported by Copilot: 114/114 backend (15 files), 37/37 frontend (11 files), 151/151 combined; production build and `git diff --check` passed.
+- Final live targeted manual verification reported by developer on 23 December 2026: 20/20 passed, zero failures, pending or N/A. Includes dashboard counts and marking progress, attendance filters and original class labels, fee filters and payment-date scope, reset/pagination, Teacher report authorization and Settings regression.
+- Copilot did not read or modify live MongoDB/Atlas data during the final correction. Automated aggregation coverage is primarily mocked; live browser checks provide functional evidence, not exhaustive database or security verification.
+
+Deferred: real database aggregation edge cases (including historical events outside the current roster), Teacher empty-assignment and reassignment regression where not explicitly evidenced, cross-school isolation, bcrypt timeout investigation and existing Phase 6 responsibilities. PDF/Excel export and advanced analytics remain outside this MVP; effective collections are not a full accounting ledger.
 
 ## Completed Work
 
@@ -457,7 +481,7 @@ All seven mandatory final checks passed. The initial failed scenario is resolved
 
 #### Milestone 5.4 — Fee Management
 
-Status: Completed and approved for MVP closure; Git closure pending.
+Status: Completed and approved for MVP closure; subsequent Git closure reported by the developer.
 
 - [x] Fee models, indexes, Admin APIs and frontend workspace.
 - [x] Integer paise, payment status, overdue and exact balance calculation.
@@ -472,15 +496,33 @@ Status: Completed and approved for MVP closure; Git closure pending.
 
 #### Milestone 5.5 — Dashboards, Reports and Settings
 
-Status: Not started.
+Status: Completed and approved for MVP closure; Git closure pending.
 
+- [x] Admin and Teacher dashboards and authorized navigation.
+- [x] Attendance and fee reports with required filters and original class labels.
+- [x] Admin school settings and protected configuration.
+- [x] Teacher unfiltered report authorization correction.
+- [x] Dashboard enrollment projection and attendance/progress correction.
+- [x] Final automated verification: 114/114 backend, 37/37 frontend; build and diff check passed.
+- [x] Final live targeted verification: 20/20 passed.
+- [ ] Commit and merge Milestone 5.5.
+
+### Phase 6 — Integration and Testing (next)
+
+- [ ] Finalize D-42 testing and backup policies; verify backup and restore in an authorized isolated environment.
+- [ ] Verify real replica-set concurrency, transaction rollback and lifecycle races for enrollments, attendance and fees.
+- [ ] Verify successful academic-year transition and historical fee collection with disposable fictional data.
+- [ ] Verify stale sessions after password changes/reset, mandatory password change and cross-school isolation.
+- [ ] Complete remaining receipt-index, date-validation, reporting edge-case and Teacher assignment checks; investigate intermittent bcrypt timeout.
+- [ ] Reconcile finalized SRS with original timetable requirement before declaring the entire MVP complete.
+- [ ] Review production security, database access, rate limiting and performance before deployment.
 
 ## Current Technical Implementation
 
 | Component | Status |
 | --- | --- |
 | React frontend | Responsive application shell, reusable design system, routing, authentication and business module workspaces implemented |
-| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher, Academics, Student, Enrollment, Attendance and Fee APIs implemented |
+| Express backend | Application foundation, health/readiness endpoints, authentication, Teacher, Academics, Student, Enrollment, Attendance, Fee, Dashboard, Reports and School Settings APIs implemented |
 | MongoDB connection | Mongoose connection module and live Atlas readiness verified |
 | Identity | School, AcademicYear and User models, password utilities and transactional bootstrap implemented |
 | Authentication | Session management, CSRF restoration, role-based authorization, password management and session revocation implemented |
@@ -490,19 +532,18 @@ Status: Not started.
 | Academics module | Implemented; core workflows and unsafe activation rejection verified; successful year transition deferred to Phase 6 |
 | Attendance module | Implemented and approved for MVP closure; atomic bulk saves, revision protection, same-day transfer handling and mandatory manual regression verified; real replica-set tests deferred |
 | Fees module | Implemented and approved for MVP closure; 34/34 manual checks passed; real replica-set verification deferred |
-| Dashboards | Admin and Teacher application shells implemented; business statistics pending |
-| Reports | Not started |
-| School settings | Not started |
-| Testing | 107/107 backend and 27/27 frontend tests; build and diff check passed; Fees manual 34/34 passed; Attendance optional check pending |
+| Dashboards | Admin and Teacher metrics implemented; final dashboard accuracy checks passed |
+| Reports | Attendance and fee reports implemented; filters and Teacher authorization manually verified |
+| School settings | Admin profile editing and protected configuration verified |
+| Testing | 114/114 backend and 37/37 frontend tests; build and diff check passed; Milestone 5.5 final manual 20/20; deferred Phase 6 checks remain |
 | Deployment | Not started |                                                                                                                         |
 
 
 ## Next Tasks
-1. Review, commit and merge Milestone 5.4; create the Dashboards, Reports and Settings feature branch.
-2. Implement Milestone 5.5 — Dashboards, Reports and School Settings; avoid double-counting attendance across transfer registers.
-3. Finalize D-42 during the relevant implementation/integration work.
-4. Complete Phase 6 — Integration and Testing, including deferred authentication checks, successful academic-year transition, real replica-set concurrency and rollback verification for enrollment, attendance and fees, remaining fee security/index/date checks, historical fee collection after year activation, and optional all-read-only register verification if practical.
-5. Complete Phase 7 — Deployment and Academic Project Documentation.
+1. Review, commit and merge Milestone 5.5; formally close Phase 5 and prepare the Phase 6 integration branch.
+2. Finalize D-42 testing and backup policies.
+3. Complete Phase 6 — Integration and Testing using the checklist above and deferred verification recorded in earlier milestones. Reconcile timetable scope with the finalized SRS.
+4. Complete Phase 7 — Deployment and Academic Project Documentation.
 
 ## Development Notes
 
@@ -541,3 +582,5 @@ Status: Not started.
 - Keep date-sensitive automated tests deterministic with controlled clocks and restore real timers after tests.
 - Preserve integer-paise financial arithmetic, stable payment idempotency, immutable original payment details and atomic balance/reversal updates.
 - Distinguish effective fee collections from reversed payments in future reports.
+
+- Verify report features end-to-end: visible controls, actual request parameters and real filtered results. Preserve working functionality during targeted corrections.
