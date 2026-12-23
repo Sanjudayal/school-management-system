@@ -37,3 +37,32 @@ A MERN-stack School Management System designed to simplify student, teacher, att
    npm.cmd run dev
    ```
 3. Open `http://localhost:5173` to view the verification screen displaying Backend API and MongoDB Atlas readiness statuses.
+
+## Render Deployment Preparation
+
+The application is intended to be deployed as one Express origin: Express serves `/api/*`
+and, in `NODE_ENV=production`, serves the compiled Vite application from `client/dist`.
+
+- Service root directory: repository root
+- Build command: `npm --prefix client ci && npm --prefix client run build && npm --prefix server ci`
+- Start command: `npm --prefix server start`
+- Health check: `GET /api/ready` (use only after DNS and database configuration are complete)
+- Liveness check: `GET /api/health`
+
+Required production environment variables:
+
+- `NODE_ENV=production`
+- `MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/school_management_demo?retryWrites=true&w=majority`
+- `SESSION_SECRET=<strong-random-secret-at-least-32-bytes>`
+
+Optional production environment variables:
+
+- `PORT=<provider-assigned-port>` (Render supplies this automatically)
+- `CLIENT_ORIGIN=https://<your-render-service>.onrender.com` (use the exact approved origin)
+- `SESSION_TTL_HOURS=8`
+- `TRUST_PROXY_HOPS=1` (set to the exact trusted reverse-proxy hop count)
+
+The MongoDB database name is selected explicitly in the `MONGODB_URI` path. The server does
+not run the bootstrap or seed script during startup. Bootstrap remains a separate manual
+operation and requires explicit database confirmation. No live database is contacted during
+build or test execution.

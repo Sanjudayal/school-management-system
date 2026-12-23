@@ -59,6 +59,21 @@ describe('Environment configuration validation', () => {
     expect(config.TRUST_PROXY_HOPS).toBe(0);
   });
 
+  it('accepts an explicitly named production demonstration database', () => {
+    const config = parseEnv({
+      NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://sms-demo.example.com',
+      MONGODB_URI:
+        'mongodb+srv://demoUser:demoPassword@cluster.example.net/school_management_demo?retryWrites=true&w=majority',
+      SESSION_SECRET: 'a-production-only-session-secret-with-adequate-length',
+      TRUST_PROXY_HOPS: '1',
+    });
+
+    expect(config.NODE_ENV).toBe('production');
+    expect(config.MONGODB_URI).toContain('/school_management_demo');
+    expect(config.TRUST_PROXY_HOPS).toBe(1);
+  });
+
   it('requires a strong session secret outside tests and permits isolated test configuration', () => {
     expect(() =>
       parseEnv({
