@@ -27,8 +27,8 @@ async function startServer() {
     console.log('MongoDB connection established.');
     const sessionStore = createMongoSessionStore();
     const app = createApp({ sessionStore });
-    server = app.listen(env.PORT, () => {
-      console.log(`Server listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+    server = app.listen(env.PORT, '0.0.0.0', () => {
+      console.log(`Server listening on 0.0.0.0:${env.PORT} (${env.NODE_ENV})`);
     });
   } catch (error) {
     console.error(sanitizeDatabaseError(error));

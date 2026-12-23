@@ -4,6 +4,9 @@
   "private": true,
   "description": "React frontend for the School Management System",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0 <25"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
