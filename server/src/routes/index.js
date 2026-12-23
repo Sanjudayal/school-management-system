@@ -7,6 +7,9 @@ import { createAcademicsRouter } from '../modules/academics/academics.routes.js'
 import { createEnrollmentsRouter, createStudentsRouter } from '../modules/students/students.routes.js';
 import { createAttendanceRouter } from '../modules/attendance/attendance.routes.js';
 import { createFeesRouter } from '../modules/fees/fees.routes.js';
+import { createDashboardRouter } from '../modules/dashboard/dashboard.routes.js';
+import { createReportsRouter } from '../modules/reports/reports.routes.js';
+import { createSchoolRouter } from '../modules/schools/school.routes.js';
 
 /**
  * Creates the root /api router, accepting optional dependencies for isolated testing.
@@ -65,6 +68,27 @@ export function createApiRouter({
   router.use(
     '/fee-records',
     createFeesRouter({
+      UserModel,
+      SchoolModel,
+    })
+  );
+  router.use(
+    '/dashboard',
+    createDashboardRouter({
+      UserModel,
+      SchoolModel,
+    })
+  );
+  router.use(
+    '/reports',
+    createReportsRouter({
+      UserModel,
+      SchoolModel,
+    })
+  );
+  router.use(
+    '/school',
+    createSchoolRouter({
       UserModel,
       SchoolModel,
     })
