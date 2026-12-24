@@ -6,31 +6,17 @@ School Management System — MERN Stack
 
 ## Current Phase
 
-Phase 5 — Core School Management Modules: All five milestones verified; Milestone 5.5 Git closure pending.
+Phase 7.4 — Final Academic Project Report (active as of 24 December 2026).
 
-Next phase: Phase 6 — Integration and Testing (not yet started).
-
-Phases 1, 2, 3 and 4 are complete.
-
-Milestone 5.1 — Teachers and Academics: Completed.
-
-Milestone 5.2 — Students and Enrollments: Completed and approved for MVP closure; 18/18 post-correction manual checks passed. Real replica-set concurrency verification is deferred to Phase 6.
-
-Milestone 5.3 — Attendance Management: Completed and approved for MVP closure; all seven mandatory final regression checks passed.
-
-Milestone 5.4 — Fee Management: Completed and approved for MVP closure; 34/34 live manual checks passed.
-
-Milestone 5.5 — Dashboards, Reports and Settings: Completed and approved for MVP closure on 23 December 2026; 20/20 final targeted manual checks passed; Git closure pending.
+Phases 1–5 are complete within their verified scope. Phase 6 is closed for the reduced academic testing scope; advanced verification remains deferred. Milestones 7.1–7.3 are complete. Phase 7.5 — Submission and Viva Preparation remains pending.
 
 ## Overall Status
 
-Phases 1, 2, 3 and 4 are complete. All five Phase 5 milestones have passed their final acceptance checks; Git closure remains pending.
+The School Management System is deployed on Render and all 20 production smoke checks passed, as reported by the developer on 24 December 2026. Phase 5 Git closure was reported complete. Deployment commit `04f5cc7` on `main` is live.
 
-Requirements and refined system design baseline are complete (`D-01`–`D-41`, `D-43`, `D-44`, and `D-47` accepted; `D-42` remains proposed).
+Requirements and refined system design baseline are complete (`D-01`–`D-41`, `D-43`, `D-44`, and `D-47` accepted; `D-42` remains proposed). Requirements were assumption-based; school interviews were not conducted. Timetable scope reconciliation remains pending.
 
-The application now has a working MERN foundation, MongoDB Atlas integration, identity models, secure session-based authentication, CSRF protection, role-based authorization and frontend authentication integration.
-
-A reusable frontend design system and responsive application shell have been established for future business modules.
+The application has a working MERN foundation, MongoDB Atlas integration, secure session-based authentication, CSRF protection, role-based authorization, core business modules and a responsive frontend design system. Commercial readiness is not claimed.
 
 ### Milestone 5.1 — Teachers and Academics
 
@@ -78,13 +64,13 @@ Verification results:
 
 Known limitations and deferred verification:
 
-- Academic-year activation blocking and unchanged active-year state were verified in Milestone 5.2; successful year transition and real concurrency testing remain deferred to Phase 6.
+- Academic-year activation blocking and unchanged active-year state were verified in Milestone 5.2; successful year transition and real concurrency testing remain deferred beyond the reduced Phase 6 academic scope.
 - Login rate limiting permits five requests per client IP within a 15-minute window, including successful requests.
 - The rate limiter uses an in-memory store; production improvements are deferred.
-- Mandatory password-change behavior should be reconfirmed after the CSRF fix during final integration testing.
+- Mandatory password-change behavior should be reconfirmed after the CSRF fix during future targeted integration testing.
 - Stale-session rejection specifically after password changes requires targeted manual verification.
 
-Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred to Phase 6. Attendance is complete within its verified MVP scope. Fees are complete within the verified MVP scope. Dashboards, Reports and School Settings are complete within their verified MVP scope.
+Milestone 5.1 is complete within its verified implementation scope. Milestone 5.2 is complete within its verified MVP scope; real replica-set verification remains deferred beyond the reduced Phase 6 academic scope. Attendance is complete within its verified MVP scope. Fees are complete within the verified MVP scope. Dashboards, Reports and School Settings are complete within their verified MVP scope.
 
 ### Milestone 5.2 — Students and Enrollments
 
@@ -118,8 +104,8 @@ Verification:
 
 Remaining verification:
 
-- Phase 6: Verify simultaneous enrollment/deactivation, enrollment/year activation and competing transfers, plus real transaction rollback, using a disposable local or separately authorized test replica set with fictional records.
-- Phase 6: Verify successful academic-year transition using a disposable dataset.
+- Deferred commercial verification: Verify simultaneous enrollment/deactivation, enrollment/year activation and competing transfers, plus real transaction rollback, using a disposable local or separately authorized test replica set with fictional records.
+- Deferred commercial verification: Verify successful academic-year transition using a disposable dataset.
 - Before commercial deployment: Evaluate performance and contention from shared School writes.
 - Attendance and reporting must treat `completed` as closed to new attendance while retaining historical records, and must use `closureReason` rather than infer academic completion.
 
@@ -152,7 +138,7 @@ Verification history:
 
 Remaining verification:
 
-- Phase 6: verify real simultaneous attendance submissions/corrections and races with enrollment transfer, closure, student deactivation, academic-year activation, Teacher reassignment and Teacher deactivation; verify real atomic rollback using fictional disposable data.
+- Deferred commercial verification: verify real simultaneous attendance submissions/corrections and races with enrollment transfer, closure, student deactivation, academic-year activation, Teacher reassignment and Teacher deactivation; verify real atomic rollback using fictional disposable data.
 - Optional all-read-only register manual verification remains pending; automated coverage reported.
 - Future aggregate attendance reports must count persisted attendance records without double-counting students displayed across same-day transfer registers.
 
@@ -176,11 +162,11 @@ Verification history:
 - Live manual verification reported by user: 34/34 passed, zero failed or pending. Includes creation, duplicates, payment and reversal history, exact monetary precision, overdue and future-date behavior, historical collection, Teacher restriction, CSRF restoration, stale balance and repeated submission protection.
 - Mocked transaction tests establish controller coordination and error behavior, not actual replica-set concurrency or rollback. No live-data changes, migrations or Git operations performed by Copilot.
 
-Remaining verification for Phase 6: actual concurrent payments, reversals and payment-versus-reversal races; real rollback/write conflicts; fee creation racing enrollment lifecycle changes; historical collection after academic-year activation; explicit cross-school, receipt-index and date-validation coverage not fully evidenced by the completion report. Use fictional disposable data. Fee reports must exclude reversed payments from effective collections and preserve historical obligation attribution.
+Remaining deferred verification: actual concurrent payments, reversals and payment-versus-reversal races; real rollback/write conflicts; fee creation racing enrollment lifecycle changes; historical collection after academic-year activation; explicit cross-school, receipt-index and date-validation coverage not fully evidenced by the completion report. Use fictional disposable data. Fee reports must exclude reversed payments from effective collections and preserve historical obligation attribution.
 
 ### Milestone 5.5 — Dashboards, Reports and Settings
 
-Implemented and approved for MVP closure on 23 December 2026; Git closure pending.
+Implemented and approved for MVP closure on 23 December 2026; subsequent Git closure reported complete.
 
 - Admin and Teacher dashboards with real school-scoped metrics, active academic-year context and authorized Teacher assignments.
 - APIs: GET `/api/dashboard/admin`, GET `/api/dashboard/teacher`, GET `/api/reports/attendance`, GET `/api/reports/fees`, GET/PATCH `/api/school`.
@@ -198,7 +184,7 @@ Correction and verification history:
 - Final live targeted manual verification reported by developer on 23 December 2026: 20/20 passed, zero failures, pending or N/A. Includes dashboard counts and marking progress, attendance filters and original class labels, fee filters and payment-date scope, reset/pagination, Teacher report authorization and Settings regression.
 - Copilot did not read or modify live MongoDB/Atlas data during the final correction. Automated aggregation coverage is primarily mocked; live browser checks provide functional evidence, not exhaustive database or security verification.
 
-Deferred: real database aggregation edge cases (including historical events outside the current roster), Teacher empty-assignment and reassignment regression where not explicitly evidenced, cross-school isolation, bcrypt timeout investigation and existing Phase 6 responsibilities. PDF/Excel export and advanced analytics remain outside this MVP; effective collections are not a full accounting ledger.
+Deferred: real database aggregation edge cases (including historical events outside the current roster), Teacher empty-assignment and reassignment regression where not explicitly evidenced, cross-school isolation, bcrypt timeout investigation and deferred advanced integration responsibilities. PDF/Excel export and advanced analytics remain outside this MVP; effective collections are not a full accounting ledger.
 
 ## Completed Work
 
@@ -358,9 +344,9 @@ Deferred: real database aggregation edge cases (including historical events outs
 - [x] Verified protected write operations and logout after browser refresh.
 - [x] Verified login rate-limit enforcement.
 - [ ] Verify stale-session rejection specifically after password changes.
-- [ ] Reconfirm mandatory password-change behavior after the CSRF restoration fix during final integration testing.
+- [ ] Reconfirm mandatory password-change behavior after the CSRF restoration fix during future targeted integration testing.
 
-Milestone 4.4 is complete. Account-specific integration verification was substantially completed during Milestone 5.1, with remaining targeted checks deferred to final integration testing.
+Milestone 4.4 is complete. Account-specific integration verification was substantially completed during Milestone 5.1, with remaining targeted checks deferred to future targeted integration testing.
 
 ### Phase 5 — Core School Management Modules
 
@@ -426,7 +412,7 @@ Milestone 5.1 is complete. All 23 recorded manual verification checks passed.
 
 #### Milestone 5.2 — Students and Enrollments
 
-Status: Completed and approved for MVP closure. Real replica-set concurrency verification deferred to Phase 6.
+Status: Completed and approved for MVP closure. Real replica-set concurrency verification deferred beyond the reduced Phase 6 academic scope.
 
 ##### Post-correction Manual Verification
 
@@ -453,7 +439,7 @@ All 18 checks reported passed. Backend 80/80 and frontend 14/14 automated tests,
 
 #### Milestone 5.3 — Attendance Management
 
-Status: Completed and approved for MVP closure. Real replica-set verification deferred to Phase 6.
+Status: Completed and approved for MVP closure. Real replica-set verification deferred beyond the reduced Phase 6 academic scope.
 
 ##### Initial Manual Verification
 
@@ -492,11 +478,11 @@ Status: Completed and approved for MVP closure; subsequent Git closure reported 
 - [x] Deterministic Attendance test correction and focused financial regression tests.
 - [x] Final automated verification: 107/107 backend, 27/27 frontend; build and diff check passed.
 - [x] Live manual verification: 34/34 passed (all six groups).
-- [ ] Real replica-set and remaining explicit security/index/date verification in Phase 6.
+- [ ] Real replica-set and remaining explicit security/index/date verification beyond the reduced academic testing scope.
 
 #### Milestone 5.5 — Dashboards, Reports and Settings
 
-Status: Completed and approved for MVP closure; Git closure pending.
+Status: Completed and approved for MVP closure; subsequent Git closure reported complete.
 
 - [x] Admin and Teacher dashboards and authorized navigation.
 - [x] Attendance and fee reports with required filters and original class labels.
@@ -505,17 +491,110 @@ Status: Completed and approved for MVP closure; Git closure pending.
 - [x] Dashboard enrollment projection and attendance/progress correction.
 - [x] Final automated verification: 114/114 backend, 37/37 frontend; build and diff check passed.
 - [x] Final live targeted verification: 20/20 passed.
-- [ ] Commit and merge Milestone 5.5.
+- [x] Commit and merge Milestone 5.5 (developer-reported).
 
-### Phase 6 — Integration and Testing (next)
+### Phase 6 — Integration and Testing
+
+Status: Closed for reduced academic scope by agreement due to the submission deadline. The developer reported 8/8 academic rehearsal checks passed. This is not exhaustive integration or commercial readiness certification.
+
+- [x] Local server startup and database connectivity.
+- [x] Admin and Teacher authentication.
+- [x] Registration and class assignment workflows.
+- [x] Attendance and attendance reporting.
+- [x] Fee collection and balance verification.
+- [x] Dashboard and persistence checks.
+- [x] Academic scope review (formal timetable reconciliation still pending).
+- [x] Restart and persistence rehearsal.
+
+#### Deferred verification (not passed or waived permanently)
 
 - [ ] Finalize D-42 testing and backup policies; verify backup and restore in an authorized isolated environment.
 - [ ] Verify real replica-set concurrency, transaction rollback and lifecycle races for enrollments, attendance and fees.
 - [ ] Verify successful academic-year transition and historical fee collection with disposable fictional data.
 - [ ] Verify stale sessions after password changes/reset, mandatory password change and cross-school isolation.
 - [ ] Complete remaining receipt-index, date-validation, reporting edge-case and Teacher assignment checks; investigate intermittent bcrypt timeout.
-- [ ] Reconcile finalized SRS with original timetable requirement before declaring the entire MVP complete.
-- [ ] Review production security, database access, rate limiting and performance before deployment.
+- [ ] Reconcile finalized SRS with original timetable requirement before claiming full scope completion.
+- [ ] Review production security, database access, rate limiting and performance before commercial use.
+
+### Phase 7 — Deployment and Academic Project Documentation
+
+#### Milestone 7.1 — Production Preparation
+
+Status: Completed; implementation and automated verification reported by Copilot.
+
+- [x] Express serves the built React frontend from `client/dist` with SPA route fallback; unknown API and missing asset requests return JSON 404 rather than HTML fallback.
+- [x] Axios uses same-origin `/api` in production; Vite development proxy retained.
+- [x] Production server binds to `0.0.0.0`; runtime and package scripts configured; `.nvmrc` selects Node.js 24.22.0.
+- [x] Environment example, README and targeted production-serving/environment tests updated.
+- [x] Backend 116/116 and frontend 37/37 automated tests passed (153 total); production build and `git diff --check` passed.
+- [x] Real built-asset serving smoke check passed from the server directory; initial root-directory attempt could not resolve Supertest and was rerun successfully. No live database mutation by the coding agent.
+
+#### Milestone 7.2 — Hosting and Demo Database Configuration
+
+Status: Completed on 24 December 2026.
+
+- [x] Reused Atlas cluster `sms-dev-cluster` with separate `school_management_demo` database and `sms_demo_user`; database-specific access intended, collection creation verified.
+- [x] Verified target database/user, connectivity and collection listing before initialization.
+- [x] Resolved intermittent connectivity and Atlas error 8000 (`createCollection` denied); explicit creation of the intended empty `schools` collection passed. Exact saved privilege configuration was not independently inspected.
+- [x] Temporarily increased bootstrap server-selection/connect timeouts to 30/20 seconds; restored original code after initialization.
+- [x] Resolved School email validation failure by omitting the optional school email; exact original invalid input was not established.
+- [x] Bootstrap succeeded: school, academic year and administrator created. Developer reported all nine verification checks passed, including four initial collections/records, original code restoration, environment cleanup and development database target restoration.
+- [x] Deployment branch merged into `main`; Render cloned commit `04f5cc71340ed4d9b17ad4b5d59c8e2d2d435c16`.
+- [x] Render Web Service created using Node runtime, repository root, `main`, free instance and single-origin architecture.
+- [x] Build command: `npm --prefix client ci --include=dev && npm --prefix client run build && npm --prefix server ci`.
+- [x] Start command: `npm --prefix server start`; readiness path planned as `/api/ready`.
+- [x] Production environment configured with `NODE_ENV`, demo `MONGODB_URI`, `SESSION_SECRET`, `SESSION_TTL_HOURS=8`, `TRUST_PROXY_HOPS=1` and actual HTTPS `CLIENT_ORIGIN`. Secret values not recorded; exact proxy topology and secret rotation not independently verified.
+- [x] Initial Render build succeeded but startup failed on Atlas connectivity. Added both Render outbound CIDR ranges (`74.220.52.0/24`, `74.220.60.0/24`) to Atlas; developer confirmed active entries. Subsequent deployment succeeded after environment update.
+- [ ] Confirm any earlier unrestricted Atlas IP entry is removed when no longer needed, and rotate demo credentials if exposed in shell history. Do not store secrets in documentation.
+
+#### Milestone 7.3 — Live Deployment and Verification
+
+Status: Completed on 24 December 2026. Render screenshot shows Deploy succeeded | Live, commit `04f5cc7`, duration 41.2 seconds. Actual public URL is not recorded here because it has not been supplied in the conversation.
+
+Production smoke testing (developer-reported): 20/20 passed, 0 failed, 0 pending.
+
+Infrastructure (5/5):
+- [x] Public URL loads.
+- [x] HTTPS works.
+- [x] Health endpoint works.
+- [x] Database readiness works.
+- [x] Unknown API returns JSON 404.
+
+Authentication (5/5):
+- [x] Admin login.
+- [x] Session persistence.
+- [x] Nested route refresh.
+- [x] Logout.
+- [x] Protected route access restriction.
+
+Core functionality (10/10):
+- [x] Class creation.
+- [x] Teacher creation.
+- [x] Teacher assignment.
+- [x] Student admission.
+- [x] Attendance marking.
+- [x] Fee creation and payment.
+- [x] Reports.
+- [x] Teacher login.
+- [x] Role-based authorization.
+- [x] Data persistence.
+
+Free hosting can incur cold-start delays. Smoke checks are functional evidence, not exhaustive security, concurrency or performance testing. Live checks were performed by the developer, not independently audited by ChatGPT.
+
+#### Milestone 7.4 — Final Academic Project Report (active)
+
+- [ ] Confirm university handbook, required report structure, submission rules and guide requirements.
+- [ ] Reconcile approved SRS and implemented scope, including timetable management.
+- [ ] Prepare report chapters, architecture/database/use-case diagrams, implementation and testing evidence.
+- [ ] Capture live application screenshots using fictional records; redact credentials and sensitive data.
+- [ ] Record actual public URL, deployment evidence, limitations and future enhancements.
+- [ ] Review and finalize report for submission.
+
+#### Milestone 7.5 — Submission and Viva Preparation
+
+- [ ] Confirm required signatures, printed copies and study-centre submission arrangements with guide.
+- [ ] Prepare demonstration flow and viva questions.
+- [ ] Submit required deliverables and record completion.
 
 ## Current Technical Implementation
 
@@ -527,23 +606,24 @@ Status: Completed and approved for MVP closure; Git closure pending.
 | Identity | School, AcademicYear and User models, password utilities and transactional bootstrap implemented |
 | Authentication | Session management, CSRF restoration, role-based authorization, password management and session revocation implemented |
 | Student module | Implemented; lifecycle coordination covered by isolated automated tests and manual workflow verification |
-| Enrollment module | Implemented; partial unique index initialized at startup and verified in Atlas; manual regression passed; real replica-set concurrency verification deferred to Phase 6 |
+| Enrollment module | Implemented; partial unique index initialized at startup and verified in Atlas; manual regression passed; real replica-set concurrency verification deferred beyond the reduced Phase 6 academic scope |
 | Teacher module | Implemented and manually verified; lifecycle coordination extended during Attendance |
-| Academics module | Implemented; core workflows and unsafe activation rejection verified; successful year transition deferred to Phase 6 |
+| Academics module | Implemented; core workflows and unsafe activation rejection verified; successful year transition deferred beyond the reduced Phase 6 academic scope |
 | Attendance module | Implemented and approved for MVP closure; atomic bulk saves, revision protection, same-day transfer handling and mandatory manual regression verified; real replica-set tests deferred |
 | Fees module | Implemented and approved for MVP closure; 34/34 manual checks passed; real replica-set verification deferred |
 | Dashboards | Admin and Teacher metrics implemented; final dashboard accuracy checks passed |
 | Reports | Attendance and fee reports implemented; filters and Teacher authorization manually verified |
 | School settings | Admin profile editing and protected configuration verified |
-| Testing | 114/114 backend and 37/37 frontend tests; build and diff check passed; Milestone 5.5 final manual 20/20; deferred Phase 6 checks remain |
-| Deployment | Not started |                                                                                                                         |
-
+| Testing | 116/116 backend and 37/37 frontend automated tests; production build and diff check passed; reduced academic rehearsal 8/8 and production smoke tests 20/20; advanced verification deferred |
+| Deployment | Render Web Service live on main commit `04f5cc7`; separate Atlas demo database; free hosting cold-start limitation |
 
 ## Next Tasks
-1. Review, commit and merge Milestone 5.5; formally close Phase 5 and prepare the Phase 6 integration branch.
-2. Finalize D-42 testing and backup policies.
-3. Complete Phase 6 — Integration and Testing using the checklist above and deferred verification recorded in earlier milestones. Reconcile timetable scope with the finalized SRS.
-4. Complete Phase 7 — Deployment and Academic Project Documentation.
+
+1. Review and save this progress update; freeze feature development for academic submission.
+2. Confirm actual university report requirements and reconcile timetable scope with the finalized SRS.
+3. Complete Milestone 7.4 — report, diagrams, screenshots, test evidence and deployment details.
+4. Complete Milestone 7.5 — submission and viva preparation.
+5. Address outstanding credential/network checks and deferred commercial verification before real-school adoption.
 
 ## Development Notes
 
@@ -584,3 +664,6 @@ Status: Completed and approved for MVP closure; Git closure pending.
 - Distinguish effective fee collections from reversed payments in future reports.
 
 - Verify report features end-to-end: visible controls, actual request parameters and real filtered results. Preserve working functionality during targeted corrections.
+
+- Freeze feature development during academic report preparation; distinguish verified academic functionality from commercial readiness.
+- Keep demo and development databases separate; never publish database URIs, session secrets or administrator passwords.
